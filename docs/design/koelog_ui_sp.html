@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KoeLog UI設計図（スマホ版）</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; background: #e7eeec; padding: 36px; color: #1e293b; }
+    h1 { margin-bottom: 6px; font-size: 24px; }
+    .subtitle { margin-bottom: 24px; font-size: 13px; color: #64748b; line-height: 1.8; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 34px; }
+    @media (max-width: 600px) { body { padding: 10px; } }
+    .screen-label { font-size: 12px; font-weight: 800; color: #475569; text-align: center; margin-bottom: 10px; }
+    .sp-wrapper { background: linear-gradient(135deg, #134e4a 0%, #0f766e 60%, #2dd4bf 100%); border-radius: 12px; padding: 20px 10px; display: flex; justify-content: center; }
+    .sp-frame { width: 375px; max-width: 100%; height: 720px; background: #fff; border-radius: 36px; border: 8px solid #1e293b; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.25); display: flex; flex-direction: column; position: relative; }
+    .sp-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 110px; height: 26px; background: #1e293b; border-radius: 0 0 18px 18px; z-index: 60; }
+    .sp-status { height: 40px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 22px 5px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .sp-header { height: 48px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; padding: 0 14px; justify-content: space-between; flex-shrink: 0; background: #fff; }
+    .logo { font-weight: 900; font-size: 17px; color: #0f766e; display: flex; align-items: center; gap: 6px; }
+    .wave { display: inline-flex; align-items: center; gap: 2px; height: 16px; }
+    .wave b { display: block; width: 3px; border-radius: 2px; background: #14b8a6; }
+    .wave b:nth-child(1){height:5px}.wave b:nth-child(2){height:12px}.wave b:nth-child(3){height:16px}.wave b:nth-child(4){height:9px}.wave b:nth-child(5){height:4px}
+    .burger { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #334155; }
+    .sp-content { flex: 1; overflow: hidden; padding: 14px 16px 20px; background: #f8faf9; position: relative; }
+    .title { font-size: 18px; font-weight: 800; margin-bottom: 12px; }
+    .muted { color: #64748b; font-size: 12px; }
+    .hint { font-size: 11px; color: #94a3b8; margin-top: 4px; line-height: 1.6; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .btn { width: 100%; padding: 13px; border-radius: 10px; border: none; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 8px; }
+    .btn-primary { background: #0f766e; color: #fff; }
+    .btn-secondary { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger-o { background: #fff; border: 1px solid #fecaca; color: #b91c1c; }
+    .btn-disabled { background: #e2e8f0; color: #94a3b8; }
+    .btn-sm { width: auto; padding: 8px 12px; font-size: 12px; margin: 0; border-radius: 8px; }
+    .label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+    .req { color: #dc2626; margin-left: 3px; }
+    .input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 16px; background: #fff; font-family: inherit; }
+    .fg { margin-bottom: 12px; }
+    .st { padding: 2px 9px; border-radius: 10px; font-weight: 700; font-size: 11px; white-space: nowrap; }
+    .st-gray { background: #e2e8f0; color: #334155; } .st-amber { background: #fef3c7; color: #92400e; } .st-blue { background: #dbeafe; color: #1e40af; } .st-green { background: #dcfce7; color: #166534; } .st-red { background: #fee2e2; color: #991b1b; }
+    .bar { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: #14b8a6; border-radius: 4px; }
+    .banner { padding: 10px 12px; border-radius: 10px; border-left: 4px solid; margin-bottom: 10px; font-size: 12px; line-height: 1.65; }
+    .banner-info { background: #f0fdfa; border-color: #14b8a6; color: #134e4a; }
+    .banner-warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+    .banner-danger { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .toast { position: absolute; left: 16px; right: 16px; bottom: 16px; background: #134e4a; color: #fff; font-size: 13px; padding: 11px 14px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.2); text-align: center; z-index: 40; }
+    .note { font-size: 10.5px; color: #0f766e; background: #f0fdfa; border: 1px dashed #5eead4; border-radius: 8px; padding: 6px 9px; margin-top: 8px; line-height: 1.6; }
+    .sample { font-size: 10.5px; color: #94a3b8; margin-bottom: 6px; }
+    .rec-title { font-size: 14px; font-weight: 800; }
+    .rec-meta { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+    .chev { color: #cbd5e1; font-size: 18px; }
+    .tabs { display: flex; border-bottom: 1px solid #e2e8f0; margin-bottom: 10px; }
+    .tabs span { flex: 1; text-align: center; font-size: 13px; padding: 9px 4px; color: #64748b; font-weight: 600; }
+    .tabs .on { color: #0f766e; border-bottom: 2px solid #0f766e; font-weight: 800; }
+    .transcript { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.95; color: #334155; height: 200px; overflow: hidden; position: relative; }
+    .transcript::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(transparent, #fff); }
+    .ts-line { padding: 5px 0; border-bottom: 1px dashed #f1f5f9; font-size: 13.5px; line-height: 1.7; }
+    .ts { display: block; font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; color: #0f766e; font-weight: 700; }
+    .icon-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .icon-btn { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 4px; text-align: center; font-size: 11px; font-weight: 700; color: #334155; }
+    .icon-btn b { display: block; font-size: 18px; margin-bottom: 2px; }
+    .sheet-bg { position: absolute; inset: 0; background: rgba(15,23,42,.5); display: flex; align-items: flex-end; z-index: 50; }
+    .sheet { background: #fff; border-radius: 20px 20px 0 0; width: 100%; padding: 10px 16px 22px; }
+    .grab { width: 40px; height: 5px; background: #cbd5e1; border-radius: 3px; margin: 0 auto 14px; }
+    .sheet-item { padding: 14px 4px; font-size: 14px; border-bottom: 1px solid #f1f5f9; display: flex; gap: 10px; align-items: center; }
+    .drawer-bg { position: absolute; inset: 0; background: rgba(15,23,42,.45); z-index: 50; }
+    .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 72%; background: #fff; padding: 56px 18px 20px; box-shadow: -10px 0 30px rgba(0,0,0,.2); }
+    .drawer div { padding: 14px 6px; font-size: 15px; font-weight: 700; border-bottom: 1px solid #f1f5f9; }
+    .drawer .on { color: #0f766e; }
+    .consent { display: flex; gap: 8px; align-items: flex-start; padding: 11px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; margin-bottom: 12px; font-size: 12.5px; color: #92400e; line-height: 1.6; }
+    .consent input { width: 20px; height: 20px; flex-shrink: 0; }
+    .consent a { color: #0f766e; text-decoration: underline; }
+    .drop { border: 2px dashed #5eead4; border-radius: 14px; background: #f0fdfa; padding: 20px 12px; text-align: center; margin-bottom: 12px; }
+    .file-chip { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #ccfbf1; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+    .file-chip .ic { width: 36px; height: 36px; border-radius: 8px; background: #ccfbf1; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .steps { display: flex; gap: 4px; margin: 8px 0 12px; }
+    .steps span { flex: 1; text-align: center; font-size: 10.5px; padding: 5px 2px; border-radius: 10px; background: #e2e8f0; color: #64748b; font-weight: 700; }
+    .steps .done { background: #dcfce7; color: #166534; } .steps .now { background: #0f766e; color: #fff; }
+    .hero h2 { font-size: 25px; font-weight: 900; line-height: 1.35; color: #134e4a; margin: 14px 0 10px; }
+    .how { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+    .how .n { width: 24px; height: 24px; border-radius: 50%; background: #0f766e; color: #fff; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    /* 追加：検索・話者・設定・プロンプト */
+    .search { display: flex; gap: 6px; margin-bottom: 10px; }
+    mark { background: #fde68a; color: inherit; padding: 0 2px; border-radius: 2px; }
+    .snippet { font-size: 12px; color: #475569; line-height: 1.65; margin-top: 6px; background: #f8fafc; border-radius: 8px; padding: 6px 9px; }
+    .mode-badge { font-size: 10px; font-weight: 700; color: #6d28d9; background: #ede9fe; padding: 1px 7px; border-radius: 9px; white-space: nowrap; }
+    .spk { font-weight: 800; padding: 0 6px; border-radius: 4px; font-size: 11.5px; white-space: nowrap; margin-right: 4px; }
+    .spk1 { background: #ccfbf1; color: #115e59; } .spk2 { background: #ede9fe; color: #5b21b6; }
+    .btn-google { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .btn-line { background: #06C755; color: #fff; }
+    .or { display: flex; align-items: center; gap: 10px; color: #94a3b8; font-size: 11px; margin: 10px 0 12px; }
+    .or::before, .or::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
+    .check { display: flex; gap: 9px; align-items: flex-start; padding: 11px 12px; border: 1px solid #ddd6fe; background: #faf5ff; border-radius: 10px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
+    .check input { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+    .icon-row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .set-sec { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    .set-sec h3 { font-size: 12px; color: #64748b; padding: 8px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+    .set-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; }
+    .set-row:last-child { border-bottom: none; }
+    .set-row .grow { flex: 1; min-width: 0; }
+    .prov { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; flex-shrink: 0; }
+    .prov-g { background: #fff; border: 1px solid #e2e8f0; color: #4285f4; font-family: Georgia, serif; }
+    .prov-l { background: #06C755; color: #fff; font-size: 9px; }
+    .prov-m { background: #ccfbf1; color: #0f766e; }
+    .def { font-size: 10px; font-weight: 800; color: #0f766e; background: #ccfbf1; padding: 1px 7px; border-radius: 9px; margin-left: 6px; }
+  </style>
+</head>
+<body>
+
+<h1>🎙️ KoeLog UI設計図（スマホ版）全画面</h1>
+<p class="subtitle">
+  PC 版（koelog_ui_pc.html）と同じ画面を、スマホ（375px・iPhone の標準的な幅）で描いたモックアップです。<br>
+  768px 未満ではヘッダーのメニューをハンバーガーにまとめ、モーダルは画面の下から出るシートにします。文章・数値はすべて <strong>見本</strong> です。<br>
+  入力欄の文字は 16px にしています（iPhone で入力欄をタップしたときに画面が拡大されないようにするため）。
+</p>
+
+<div class="grid">
+
+<div>
+  <div class="screen-label">01. ログイン</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header" style="justify-content:center;"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div></div>
+    <div class="sp-content" style="padding-top:26px;">
+      <div class="title" style="text-align:center;font-size:20px;">ログイン</div>
+      <div class="btn btn-google"><b style="color:#4285f4;font-family:Georgia,serif;">G</b> Google でログイン</div>
+      <div class="btn btn-line"><b style="font-size:11px;">LINE</b> LINE でログイン</div>
+      <div class="or">または</div>
+      <div class="fg"><label class="label">メールアドレス</label><input class="input" placeholder="example@example.com"></div>
+      <div class="fg"><label class="label">パスワード</label><input class="input" type="password" placeholder="8文字以上"></div>
+      <div class="btn btn-primary" style="margin-top:4px;">ログイン</div>
+      <div style="text-align:center;font-size:13px;color:#0f766e;margin-top:8px;"><u>アカウントを作成</u></div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">02. アカウント作成</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header" style="justify-content:center;"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div></div>
+    <div class="sp-content">
+      <div class="title" style="text-align:center;font-size:20px;">アカウント作成</div>
+      <div class="fg"><label class="label">ユーザー名<span class="req">*</span></label><input class="input" placeholder="例：まーひー"></div>
+      <div class="fg"><label class="label">メールアドレス<span class="req">*</span></label><input class="input" placeholder="example@example.com"><div class="hint">許可されたメールアドレスだけ登録できます</div></div>
+      <div class="fg"><label class="label">パスワード<span class="req">*</span></label><input class="input" type="password" placeholder="8文字以上"></div>
+      <div class="fg"><label class="label">パスワード（確認）<span class="req">*</span></label><input class="input" type="password"></div>
+      <div class="btn btn-primary">作成する</div>
+      <div style="text-align:center;font-size:13px;color:#0f766e;margin-top:6px;"><u>ログインはこちら</u></div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">03. 録音一覧（ホーム）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div class="row between" style="margin-bottom:10px;"><div class="title" style="margin:0;">録音一覧</div><span class="btn btn-primary btn-sm">＋ アップロード</span></div>
+      <div class="search"><input class="input" placeholder="タイトルや本文から探す" style="padding:10px 12px;"><span class="btn btn-secondary btn-sm" style="padding:0 12px;">🔍</span></div>
+      <div class="card" style="padding:10px 12px;">
+        <div style="font-size:11.5px;font-weight:800;margin-bottom:6px;">Groq の無料枠</div>
+        <div class="row between" style="font-size:11px;margin-bottom:3px;"><span>直近1時間</span><b>18分 / 120分</b></div><div class="bar" style="margin-bottom:7px;"><i style="width:15%"></i></div>
+        <div class="row between" style="font-size:11px;margin-bottom:3px;"><span>直近24時間</span><b>1時間42分 / 8時間</b></div><div class="bar"><i style="width:21%"></i></div>
+      </div>
+      <div class="sample">見本のデータ</div>
+      <div class="card"><div class="row between"><span class="rec-title">12/8 定例会議</span><span class="st st-blue">4/10</span></div><div class="rec-meta">2025/12/08 ・ 1時間32分</div><div class="bar" style="margin-top:6px;"><i style="width:40%"></i></div></div>
+      <div class="card"><div class="row between"><div><div class="rec-title">12/5 1on1（田中さん）</div><div class="rec-meta">2025/12/05 ・ 42分 <span class="mode-badge">話者識別</span></div></div><div class="row"><span class="st st-green">完了</span><span class="chev">›</span></div></div></div>
+      <div class="card"><div class="row between"><div><div class="rec-title">12/3 研修 講義録</div><div class="rec-meta">2025/12/03 ・ 7時間58分</div></div><div class="row"><span class="st st-green">完了</span><span class="chev">›</span></div></div></div>
+      <div class="note">スマホでは押し間違いを防ぐため、一覧に削除ボタンを置かず、詳細ページから削除する。</div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">03. 録音一覧（検索結果）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div class="search"><input class="input" value="見積もり" style="padding:10px 12px;"><span class="btn btn-secondary btn-sm" style="padding:0 12px;">✕</span></div>
+      <div style="font-size:13px;font-weight:800;margin-bottom:8px;">「見積もり」：2件</div>
+      <div class="sample">見本のデータ</div>
+      <div class="card"><div class="row between"><span class="rec-title">12/5 1on1（田中さん）</span><span class="chev">›</span></div><div class="rec-meta">2025/12/05 ・ 42分</div>
+        <div class="snippet">…はい、<mark>見積もり</mark>の件は先方から返事が来ていて、来週の火曜までに修正版を出すことに…</div></div>
+      <div class="card"><div class="row between"><span class="rec-title">11/20 営業会議</span><span class="chev">›</span></div><div class="rec-meta">2025/11/20 ・ 1時間05分</div>
+        <div class="snippet">…今月の<mark>見積もり</mark>依頼は3件で、そのうち2件はすでに提出しています…</div></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- メニュー -->
+<div>
+  <div class="screen-label">共通. ハンバーガーメニュー（開いた状態）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content"><div class="title">録音一覧</div><div class="card" style="height:80px;"></div><div class="card" style="height:80px;"></div></div>
+    <div class="drawer-bg"><div class="drawer">
+      <div style="position:absolute;top:14px;right:16px;border:none;padding:0;font-size:22px;color:#64748b;">✕</div>
+      <div class="on">録音一覧</div><div>アップロード</div><div>設定</div><div style="color:#b91c1c;">ログアウト</div>
+    </div></div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">04. アップロード（話者を分ける）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div class="title">録音をアップロード</div>
+      <div class="drop" style="padding:14px 12px;"><div style="font-size:14px;font-weight:800;color:#0f766e;">📁 ファイルを選ぶ</div><div class="hint" style="margin:2px 0 0;">MP3 / WAV ・ 600MB まで</div></div>
+      <div class="file-chip"><div class="ic">🎵</div><div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:800;">251205_0004.MP3</div><div class="muted">40.1MB ・ MP3</div></div></div>
+      <div class="fg"><label class="label">タイトル<span class="req">*</span></label><input class="input" value="12/5 1on1（田中さん）"></div>
+      <div class="fg"><label class="label">録音日（任意）</label><input class="input" type="date" value="2025-12-05"></div>
+      <label class="check"><input type="checkbox" checked><span><b>話者を分ける（Gemini）</b><br><span style="color:#6d28d9;font-size:12px;">送った音声が Google のサービス改善に使われます。社外秘の会議ではオフに。</span></span></label>
+      <div class="btn btn-primary">アップロードして文字起こし</div>
+      <div class="btn btn-secondary">キャンセル</div>
+    </div>
+  </div></div>
+</div>
+
+<!-- 06-A -->
+<div>
+  <div class="screen-label">05-A. 録音詳細（処理中）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div style="font-size:13px;color:#0f766e;font-weight:700;margin-bottom:8px;">‹ 一覧に戻る</div>
+      <div class="title" style="margin-bottom:4px;">12/8 定例会議</div>
+      <div class="muted">2025/12/08 ・ 1時間32分</div>
+      <div class="steps"><span class="done">✓ 送信</span><span class="done">✓ 変換</span><span class="now">文字起こし</span><span>完了</span></div>
+      <div class="card">
+        <div class="row between" style="font-size:14px;margin-bottom:8px;"><b>文字起こし中（4 / 10）</b><span class="muted">40%</span></div>
+        <div class="bar" style="height:12px;"><i style="width:40%"></i></div>
+        <div class="hint" style="margin-top:10px;">自動で更新されます。アプリを閉じても処理は続きます。</div>
+      </div>
+      <div class="banner banner-warn">⏳ 無料枠の上限に達したときは「<b>15:40 ごろに再開します</b>」とここに表示し、進捗バーをオレンジにします。</div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">05-B. 録音詳細（完了・全文）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div style="font-size:13px;color:#0f766e;font-weight:700;margin-bottom:8px;">‹ 一覧に戻る</div>
+      <div class="row between"><div class="title" style="margin:0;font-size:17px;">12/3 研修 講義録</div><span class="st st-green">完了</span></div>
+      <div class="muted" style="margin:3px 0 10px;">7時間58分 ・ 約18万文字</div>
+      <div class="row" style="gap:6px;margin-bottom:8px;"><div class="btn btn-primary" style="margin:0;flex:1;font-size:13.5px;">📋 議事録プロンプト付きでコピー</div><div class="btn btn-primary" style="margin:0;width:46px;">▾</div></div>
+      <div class="icon-row4"><div class="icon-btn"><b>📄</b>全文</div><div class="icon-btn"><b>⬇️</b>保存</div><div class="icon-btn"><b>📤</b>共有</div><div class="icon-btn"><b>✏️</b>編集</div></div>
+      <div class="tabs"><span class="on">全文</span><span>タイムスタンプ付き</span></div>
+      <div class="sample">見本の文章</div>
+      <div class="transcript">それでは午後の部を始めます。今日は情報セキュリティの基本として、パスワードの管理と、不審なメールの見分け方を扱います。まず、パスワードを使い回すと何が起こるかを考えてみましょう。</div>
+      <div style="text-align:center;font-size:13px;color:#b91c1c;margin-top:12px;">🗑️ この録音を削除</div>
+      <div class="toast">✓ コピーしました</div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">05-B. 保存（シートを開いた状態）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content"><div class="title">12/3 研修 講義録</div><div class="card" style="height:120px;"></div><div class="card" style="height:160px;"></div></div>
+    <div class="sheet-bg"><div class="sheet">
+      <div class="grab"></div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:4px;">保存する形式</div>
+      <div class="muted" style="margin-bottom:4px;">iPhone は「ファイル」アプリ、Android は「Download」フォルダに保存されます。</div>
+      <div class="sheet-item">📄 テキスト（.txt）</div>
+      <div class="sheet-item">📝 Markdown（.md）</div>
+      <div class="sheet-item">📘 Word（.docx）</div>
+      <div class="sheet-item">🎬 字幕（.srt）</div>
+      <div class="sheet-item" style="border:none;">🎬 字幕（.vtt）</div>
+      <div class="btn btn-secondary" style="margin:8px 0 0;">閉じる</div>
+    </div></div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">05-B. 録音詳細（話者識別・タイムスタンプ付き）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div class="row between"><div class="title" style="margin:0;font-size:17px;">12/5 1on1（田中さん）</div><span class="st st-green">完了</span></div>
+      <div class="muted" style="margin:3px 0 8px;">42分 ・ 話者2人 <span class="mode-badge">話者識別</span></div>
+      <div class="btn btn-secondary" style="padding:10px;font-size:13px;">👥 話者名を変更</div>
+      <div class="tabs"><span>全文</span><span class="on">タイムスタンプ付き</span></div>
+      <div class="sample">見本の文章</div>
+      <div class="transcript" style="height:360px;padding:6px 14px;">
+        <div class="ts-line"><span class="ts">00:00:03</span><span class="spk spk1">まーひー</span>それでは始めます。今週の進み具合から聞かせてください。</div>
+        <div class="ts-line"><span class="ts">00:00:09</span><span class="spk spk2">田中</span>はい、見積もりの件は先方から返事が来ていて、来週の火曜までに修正版を出すことになりました。</div>
+        <div class="ts-line"><span class="ts">00:00:21</span><span class="spk spk1">まーひー</span>ありがとうございます。修正の量はどれくらいですか。</div>
+        <div class="ts-line"><span class="ts">00:00:26</span><span class="spk spk2">田中</span>項目の追加が二つと、単価の見直しが一つです。</div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">M-2. 話者名の変更（シート）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content"><div class="title">12/5 1on1（田中さん）</div><div class="card" style="height:120px;"></div><div class="card" style="height:180px;"></div></div>
+    <div class="sheet-bg"><div class="sheet">
+      <div class="grab"></div>
+      <div style="font-size:17px;font-weight:800;margin-bottom:10px;">👥 話者名を変更</div>
+      <div class="fg"><label class="label"><span class="spk spk1">話者1</span>「それでは始めます。」</label><input class="input" value="まーひー"></div>
+      <div class="fg"><label class="label"><span class="spk spk2">話者2</span>「はい、見積もりの件は…」</label><input class="input" value="田中"></div>
+      <div class="banner banner-info" style="font-size:11.5px;">30分の区切りをまたぐと、同じ人が別の番号になることがあります。</div>
+      <div class="btn btn-primary">保存する</div>
+      <div class="btn btn-secondary" style="margin:0;">キャンセル</div>
+    </div></div>
+  </div></div>
+</div>
+
+<!-- 06-C -->
+<div>
+  <div class="screen-label">05-C. 録音詳細（失敗）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div style="font-size:13px;color:#0f766e;font-weight:700;margin-bottom:8px;">‹ 一覧に戻る</div>
+      <div class="row between"><div class="title" style="margin:0;">11/28 打ち合わせ</div><span class="st st-red">失敗</span></div>
+      <div class="muted" style="margin:3px 0 12px;">251128_0002.WAV</div>
+      <div class="card" style="border-color:#fecaca;">
+        <div style="font-size:15px;font-weight:800;color:#991b1b;margin-bottom:6px;">⚠️ 文字起こしできませんでした</div>
+        <div style="font-size:13.5px;line-height:1.75;margin-bottom:8px;">ファイルを読み込めませんでした。ファイルが壊れている可能性があります。</div>
+        <div class="hint" style="margin-bottom:12px;">アップロードされた音声はサーバーから削除済みです。</div>
+        <div class="btn btn-primary">もう一度アップロードする</div>
+        <div class="btn btn-danger-o" style="margin:0;">削除</div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- 07 -->
+<div>
+  <div class="screen-label">06. テキスト編集</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><span style="font-size:14px;color:#64748b;font-weight:700;">キャンセル</span><b style="font-size:15px;">テキストを編集</b><span style="font-size:14px;color:#0f766e;font-weight:800;">保存</span></div>
+    <div class="sp-content">
+      <div class="fg"><label class="label">タイトル<span class="req">*</span></label><input class="input" value="12/5 1on1（田中さん）"></div>
+      <div class="fg"><label class="label">全文</label><textarea class="input" style="height:330px;line-height:1.85;resize:none;">それでは始めます。今週の進み具合から聞かせてください。はい、見積もりの件は先方から返事が来ていて、来週の火曜までに修正版を出すことになりました。ありがとうございます。修正の量はどれくらいですか。</textarea><div class="hint">見本の文章</div></div>
+      <div style="text-align:center;font-size:13px;color:#64748b;">元の文字起こしに戻す</div>
+      <div class="note">スマホではキーボードで下のボタンが隠れるため、保存とキャンセルをヘッダーに置く。</div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">07. 設定</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div class="title">設定</div>
+      <div class="set-sec"><h3>アカウント</h3>
+        <div class="set-row"><span class="grow"><span class="muted">ユーザー名</span><br><b>まーひー</b></span><span class="chev">›</span></div>
+        <div class="set-row"><span class="grow"><span class="muted">メールアドレス</span><br><b>mahi@example.com</b></span><span class="chev">›</span></div>
+      </div>
+      <div class="set-sec"><h3>ログイン方法</h3>
+        <div class="set-row"><span class="prov prov-m">✉</span><span class="grow"><b>パスワード</b><br><span class="muted">設定済み</span></span><span class="btn btn-secondary btn-sm">変更</span></div>
+        <div class="set-row"><span class="prov prov-g">G</span><span class="grow"><b>Google</b><br><span class="muted">連携中</span></span><span class="btn btn-danger-o btn-sm">解除</span></div>
+        <div class="set-row"><span class="prov prov-l">LINE</span><span class="grow"><b>LINE</b><br><span class="muted">未連携</span></span><span class="btn btn-line btn-sm">連携</span></div>
+      </div>
+      <div class="set-sec"><h3>議事録プロンプト</h3>
+        <div class="set-row"><span class="grow">会議用（既定）ほか2つ</span><span class="chev">›</span></div>
+      </div>
+      <div class="btn btn-secondary" style="color:#b91c1c;">ログアウト</div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="screen-label">08. 議事録プロンプト一覧</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content">
+      <div class="row between" style="margin-bottom:10px;"><div class="title" style="margin:0;">議事録プロンプト</div><span class="btn btn-primary btn-sm">＋ 新規</span></div>
+      <div class="muted" style="margin-bottom:10px;line-height:1.6;">既定のプロンプトがコピーで使われます。▾ でほかも選べます。</div>
+      <div class="card"><div class="row between"><div><b>会議用</b><span class="def">既定</span></div><span class="chev">›</span></div><div class="rec-meta" style="line-height:1.6;">以下は会議の文字起こしです。誤変換は文脈から補い、決定事項・ToDo…</div></div>
+      <div class="card"><div class="row between"><b>講義用</b><span class="chev">›</span></div><div class="rec-meta" style="line-height:1.6;">以下は講義の文字起こしです。見出しごとに要点をまとめ…</div></div>
+      <div class="card"><div class="row between"><b>1on1 用</b><span class="chev">›</span></div><div class="rec-meta" style="line-height:1.6;">以下は1on1の文字起こしです。相手の状況・困りごと…</div></div>
+      <div class="note">見本の文章。カードを開くと 09 編集画面（既定にする・削除・並び替えもそこで行う）。</div>
+    </div>
+  </div></div>
+</div>
+
+<!-- M-1 -->
+<div>
+  <div class="screen-label">M-1. 録音削除確認（ボトムシート）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content"><div class="title">12/5 1on1（田中さん）</div><div class="card" style="height:120px;"></div><div class="card" style="height:180px;"></div></div>
+    <div class="sheet-bg"><div class="sheet" style="border-top:5px solid #dc2626;">
+      <div class="grab"></div>
+      <div style="font-size:17px;font-weight:800;color:#991b1b;margin-bottom:10px;">🗑️ この録音を削除しますか？</div>
+      <div style="background:#f8fafc;border-radius:10px;padding:10px 12px;margin-bottom:10px;"><b style="font-size:14px;">12/5 1on1（田中さん）</b><div class="muted">42分 ・ 約9,800文字</div></div>
+      <div class="banner banner-danger">文字起こしのテキストも完全に削除され、<b>元に戻せません</b>。</div>
+      <div class="btn btn-danger">削除する</div>
+      <div class="btn btn-secondary" style="margin:0;">キャンセル</div>
+    </div></div>
+  </div></div>
+</div>
+
+<!-- 404 -->
+<div>
+  <div class="screen-label">10 / 11. エラーページ（404）</div>
+  <div class="sp-wrapper"><div class="sp-frame">
+    <div class="sp-notch"></div><div class="sp-status"><span>9:41</span><span>●●● 🔋</span></div>
+    <div class="sp-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><span class="burger">☰</span></div>
+    <div class="sp-content" style="text-align:center;padding-top:110px;">
+      <div style="font-size:54px;font-weight:900;color:#0f766e;line-height:1;">404</div>
+      <div style="font-size:17px;font-weight:800;margin:12px 0 6px;">ページが見つかりません</div>
+      <div class="muted" style="margin-bottom:20px;line-height:1.7;">録音が削除されたか、<br>URL が間違っている可能性があります。</div>
+      <div class="btn btn-primary">録音一覧へ</div>
+    </div>
+  </div></div>
+</div>
+
+</div>
+</body>
+</html>

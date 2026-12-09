@@ -1,0 +1,942 @@
+# KoeLog ISSUE一覧とストーリーポイント（全機能）
+
+> 自分用のアプリなので、MVP と本リリースに分けず、**使いたい機能をすべて1つの計画で作ります。**<br>
+> 登録できるのは自分が許可したアカウントだけです（LP・利用規約・プライバシーポリシー・パスワード再設定は作りません）。
+
+<br>
+
+## 前提
+
+<br>
+
+| 項目 | 内容 |
+|:---|:---|
+| 1週間の開発時間 | 40時間（平日 4〜5時間 × 5日・休日 8〜10時間 × 2日）※HabitFlow と同じ想定。週の時間が決まったら、週の割り振りだけ見直す（SP の合計は変わらない） |
+| 見積もり | 1SP = 約2時間 / 週 20SP |
+| 期間 | 8週間（Week 1〜8）・62 ISSUE・総 160SP |
+| 開始日 / 完了予定日 | 決定後に記入 |
+| 管理 | GitHub（Issue・ブランチ・PR）・GitHub Projects の週ごとの看板（Week 1〜Week 8） |
+| 完了の判定 | 外部のレビューには出さない。HabitFlow と同じく **① 自動テストがすべて通る ② 実際の画面での操作チェックがすべて OK** の2つを満たしたら完了 |
+| 途中で使い始める時期 | Week 4 の終わりで「アップロード → 文字起こし → コピー」が一通り動く。ここから自分の会議で使い始め、Week 5 以降の機能を足していく |
+
+<br>
+
+## 各 ISSUE の完了の判定
+
+<br>
+
+1. `docker compose exec web bin/rails test` が **0 failures / 0 errors / 0 skips**<br>
+2. その ISSUE で触った画面を、ブラウザで実際に操作して確認（確認した項目を PR 本文のチェックリストに残す）<br>
+3. 新しく足したテストは、修正前のコードで失敗することを `git stash` で確かめてから信じる<br>
+4. 確認できたら PR を main にマージ（自分でレビューしてマージ）
+
+<br>
+
+## 全 ISSUE 共通のルール（HabitFlow の教訓から）
+
+<br>
+
+1. **トランザクションの中は DB 操作だけ。** ffmpeg・Groq / Gemini API の呼び出し・ジョブのエンキュー・broadcast は外で行う<br>
+2. **ジョブの引数は ID だけ。** `perform` の中で `find` し、`ApplicationJob` に `discard_on ActiveRecord::RecordNotFound` を置く<br>
+3. **一覧ページを作ったら、その日のうちに Bullet で N+1 を確認する**<br>
+4. **本番デプロイの翌日に Render のログを確認する**（#50 で Sentry を入れたあとは Sentry も）<br>
+5. **利用者の文章（文字起こし・タイトル・プロンプト）をログに出さない。** `filter_parameters` は完全一致の正規表現で書く<br>
+6. コマンドは必ず `docker compose exec web bin/rails ...`。ブランチは削除せず前進コミットのみ<br>
+7. **外部 AI のモデルは月に1回確かめる。** Groq のモデル一覧と Google の非推奨の一覧（https://ai.google.dev/gemini-api/docs/deprecations）を見る。モデルは廃止の日より前に、エラーなしで別のモデルへ自動転送されることがある（HabitFlow technical-notes 237）<br>
+8. **API キー・トークン・パスワードは環境変数だけに置く。** コード・チャット・Issue・スクリーンショットに貼らない
+
+<br>
+
+---
+
+<br>
+
+## Week 1: 環境構築・認証・デプロイ（20SP）
+
+<br>
+
+### Issue #1: Docker + Rails 8.1 環境構築 + Tailwind CSS + ffmpeg + CI
+**ストーリーポイント: 3**　**Dependencies: なし**
+
+**説明:**<br>
+Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を Docker で作る。音声処理に使う ffmpeg もイメージに入れる。
+
+**タスク:**
+- [ ] `Dockerfile.dev`（`apt-get install ffmpeg` を含む）・`docker-compose.yml`・`bin/docker-entrypoint`（server.pid 削除）を作成
+- [ ] `rails new . --database=postgresql --css=tailwind`
+- [ ] `config/application.rb` に `config.time_zone = "Tokyo"` と `config.i18n.default_locale = :ja` を最初に設定
+- [ ] `.env.example` を作成し、`.gitignore` で除外されていないことを確認
+- [ ] `Procfile.dev` の Tailwind は `bin/rails tailwindcss:watch[always]` にする（TTY のない Docker では watch が止まり、foreman が web ごと止めるため。HabitFlow technical-notes 236）
+- [ ] `rails new` が作る `.github/workflows/ci.yml`（test / lint / scan_js / scan_ruby）が動くことを確認し、以降は4つとも成功してから main にマージする
+- [ ] `.github/dependabot.yml`（bundler・docker・github-actions を週1回。マイナー・パッチはグループにまとめる）
+- [ ] README に起動手順を記載
+
+**完了条件:**
+- `docker compose up` でウェルカムページが表示される
+- `docker compose exec web ffmpeg -version` と `ffprobe -version` が動く
+- `docker compose exec web bin/rails runner 'p Time.zone.name'` が `"Tokyo"` を返す
+- GitHub Actions の4つのジョブが成功する
+
+---
+
+### Issue #2: データベース設計の確定
+**ストーリーポイント: 2**　**Dependencies: #1**
+
+**説明:** `docs/er_diagram.md` の5テーブル（users / user_identities / recordings / transcription_chunks / prompt_templates）を確定する。あとから列を足すマイグレーションを減らすため、話者識別・検索に使う列も最初から作る。
+
+**タスク:**
+- [ ] ER図（Mermaid）・テーブル定義書の最終確認
+- [ ] 予約語チェック：`bin/rails runner 'p %i[status position text segments asr_model engine body].map { |c| [c, ActiveRecord::Base.dangerous_attribute_method?(c)] }'`
+- [ ] インデックス設計の確認（`pg_trgm` を Neon で有効にできることも確認）
+
+**完了条件:** 全テーブル・制約・インデックスが設計書に記載され、予約語が使われていないこと
+
+---
+
+### Issue #3: 共通レイアウト（ヘッダー・メニュー・トースト）
+**ストーリーポイント: 2**　**Dependencies: #2**
+
+**タスク:**
+- [ ] `application.html.erb` にヘッダー（ロゴ・録音一覧・アップロード・設定・ログアウト）
+- [ ] 768px 未満はハンバーガーメニュー（Stimulus）
+- [ ] フラッシュをトーストで表示（`aria-live="polite"`）
+- [ ] `root` は未ログインならログイン画面、ログイン済みなら録音一覧へ
+
+**完了条件:** PC とスマホでヘッダーが崩れず、メニューを開閉できること
+
+---
+
+### Issue #4: Render + Neon への初回デプロイ
+**ストーリーポイント: 3**　**Dependencies: #3**
+
+**タスク:**
+- [ ] Neon で KoeLog 用のプロジェクトを作成（**Render と同じリージョン**・Compute は 0.25 CU 固定）
+- [ ] 本番用 `Dockerfile` に ffmpeg を追加
+- [ ] `bin/docker-entrypoint` は `db:prepare` ではなく `db:migrate`（Neon は CREATE DATABASE 権限がない）・Puma は `exec` で起動
+- [ ] Render Web サービス（Docker・Oregon）作成・`RAILS_MASTER_KEY` / `DATABASE_URL` を設定
+- [ ] `DATABASE_URL` は Neon の **直接の接続**（ホスト名に `-pooler` を付けない）。プール接続ではマイグレーションと GoodJob のアドバイザリーロックが失敗する（HabitFlow technical-notes 233）
+- [ ] 本番 URL でログイン画面（この時点では仮）を確認
+
+**完了条件:** 本番でページと CSS が表示され、再デプロイしてもエラーなく起動すること
+
+---
+
+### Issue #5: User / UserIdentity モデルの作成
+**ストーリーポイント: 2**　**Dependencies: #4**
+
+**タスク:**
+- [ ] マイグレーション（name / email / password_digest）。email・password_digest は NULL 可・`UNIQUE(email) WHERE email IS NOT NULL`
+- [ ] `has_secure_password validations: false`・email の小文字化（`email.to_s.downcase`）・メールで作ったアカウントだけ email / password を必須にするバリデーション
+- [ ] `user_identities` テーブルと `UserIdentity` モデル（`UNIQUE(provider, uid)`・`UNIQUE(user_id, provider)`）
+- [ ] `User#login_methods_count`（パスワードの有無＋連携の数。#34 で「最後のログイン手段は解除させない」に使う）
+- [ ] フィクスチャの確認・モデルテスト
+
+**完了条件:** パスワードがハッシュ化されて保存され、モデルテストが通ること
+
+---
+
+### Issue #6: アカウント作成（許可したメールアドレスだけ）
+**ストーリーポイント: 2**　**Dependencies: #5**
+
+**説明:** 自分用のアプリなので、環境変数 `ALLOWED_EMAILS`（カンマ区切り）に書いたメールアドレスだけがアカウントを作れるようにする。Groq の無料枠はアプリ全体で共有のため、他の人に使われないようにする意味もある。
+
+**タスク:**
+- [ ] `AllowedEmail.allowed?(email)`（`ENV.fetch("ALLOWED_EMAILS", "")` を小文字にして比較。空なら誰も登録できない）
+- [ ] `UsersController#new / #create`（`/signup`）。許可されていないメールは「このメールアドレスでは登録できません」（許可リストの中身は画面に出さない）
+- [ ] 登録成功時の自動ログイン（`reset_session` してから `session[:user_id]`）
+- [ ] 初期の議事録プロンプト3つ（会議用・講義用・1on1 用）を作る処理は #35 で追加する
+
+**完了条件:** 許可したメールでだけアカウントを作れ、作成後に録音一覧（仮）へ遷移すること
+
+---
+
+### Issue #7: ログイン・ログアウト機能
+**ストーリーポイント: 3**　**Dependencies: #6**
+
+**タスク:**
+- [ ] `SessionsController`（`/login`・`DELETE /logout`）
+- [ ] `current_user` / `logged_in?` / `require_login`（`redirect_to` パラメータつき）
+- [ ] `safe_redirect_path?`（`blank?` / `//` 始まり / `URI.parse` / `start_with?("/")` の4段階）
+- [ ] ログイン失敗は「メールアドレスまたはパスワードが違います」（どちらが違うかは言わない）・422
+- [ ] ログイン済みでログイン・アカウント作成を開いたら録音一覧へ
+
+**完了条件:** ログイン・ログアウトが動き、未ログイン時はログイン後に元のページへ戻ること
+
+---
+
+### Issue #8: 認証機能の本番確認
+**ストーリーポイント: 1**　**Dependencies: #7**
+
+**タスク:**
+- [ ] Render に `ALLOWED_EMAILS` を設定
+- [ ] 本番で、許可したメールでの作成・許可していないメールでの拒否・ログイン・ログアウト・ログイン失敗を確認
+
+**完了条件:** 上記がすべて期待どおり動くこと
+
+---
+
+### Issue #9: 認証機能のテスト
+**ストーリーポイント: 2**　**Dependencies: #8**
+
+**タスク:**
+- [ ] モデルテスト・アカウント作成（許可 / 不許可 / `ALLOWED_EMAILS` が空）・ログイン / ログアウトの統合テスト・オープンリダイレクト防止のテスト
+
+**完了条件:** `bin/rails test` が 0 failures / 0 errors であること
+
+<br>
+
+---
+
+<br>
+
+## Week 2: アップロード・音声の分割（20SP）
+
+<br>
+
+### Issue #10: GoodJob 導入・非同期処理基盤
+**ストーリーポイント: 2**　**Dependencies: #9**
+
+**タスク:**
+- [ ] GoodJob 4.x 導入・`good_job:install`
+- [ ] `execution_mode` は `config/environments/development.rb` と `production.rb` に分けて `:async` を設定
+- [ ] スレッド数は `config/initializers/good_job.rb` の `config.good_job.threads`（`GOOD_JOB_THREADS`、既定 2）で決める。`max_threads` は非推奨のため使わない（technical-notes 234）
+- [ ] `config/database.yml` の `max_connections`（Rails 8.1 で `pool` から改名）を「Puma のスレッド＋1＋2＋GoodJob のスレッド」で計算する
+- [ ] `config/puma.rb` に `before_fork` / `before_worker_boot` / `before_worker_shutdown` / `at_exit` の GoodJob の停止・再起動を書く（Puma の cluster mode で GoodJob の async を使うため。technical-notes 235）
+- [ ] `enable_listen_notify = false`（Neon の Compute を止めやすくするため。HabitFlow と同じ設定）
+- [ ] 手元でも `WEB_CONCURRENCY=2` で起動し、2つの Worker の中で GoodJob が動くことを確認
+- [ ] `ApplicationJob` に `discard_on ActiveRecord::RecordNotFound`
+
+**完了条件:** テスト用ジョブが開発環境・本番環境で実行されること
+
+---
+
+### Issue #11: Recording モデルの作成
+**ストーリーポイント: 2**　**Dependencies: #10**
+
+**タスク:**
+- [ ] マイグレーション（設計書どおり。`transcription_mode`・`speaker_names` もここで作る）
+- [ ] `enum :status, { uploaded: 0, splitting: 1, transcribing: 2, completed: 3, failed: 4 }`・`enum :transcription_mode, { standard: 0, speaker: 1 }`（Rails 8 のキーワード形式に注意）
+- [ ] バリデーション（title 必須・100文字以内）・`progress_percentage`・`error_message`（error_code → 日本語）
+- [ ] `tmp_audio_dir`（`Rails.root.join("tmp/recordings", id.to_s)`）と `purge_tmp_audio!`
+- [ ] `pg_trgm` を有効にするマイグレーションと、検索用の GIN インデックス（#49 で使う）
+
+**完了条件:** モデルテストが通ること
+
+---
+
+### Issue #12: TranscriptionChunk モデルの作成
+**ストーリーポイント: 2**　**Dependencies: #11**
+
+**タスク:**
+- [ ] マイグレーション（`segments jsonb default: [], null: false`・`engine`・`UNIQUE(recording_id, position)`・`index: false` で重複インデックス防止）
+- [ ] インデックスは `(engine, transcribed_at)`（Groq の利用量の集計用）
+- [ ] `enum :status`・`enum :engine, { groq: 0, gemini: 1 }`・`scope :transcribed_since, ->(time) { where(transcribed_at: time..) }`
+- [ ] `TranscriptionChunk.groq_usage_seconds_since(time)`（`groq.transcribed_since(time).sum(:duration_seconds)`）
+
+**完了条件:** モデルテストが通り、利用量の集計が1クエリで返ること
+
+---
+
+### Issue #13: 録音一覧ページ
+**ストーリーポイント: 2**　**Dependencies: #12**
+
+**タスク:**
+- [ ] `RecordingsController#index`（`current_user.recordings.order(created_at: :desc)`）
+- [ ] 状態バッジ・録音の長さ・録音日の表示・Empty State
+- [ ] ログイン後のリダイレクト先を録音一覧にする
+- [ ] Bullet で N+1 を確認
+
+**完了条件:** 自分の録音だけが新しい順に表示されること
+
+---
+
+### Issue #14: アップロード機能
+**ストーリーポイント: 3**　**Dependencies: #13**
+
+**タスク:**
+- [ ] `RecordingsController#new / #create`
+- [ ] 形式チェック（拡張子と、`Marcel` によるファイルの中身の判定の両方）・サイズ上限 600MB（VP-20 標準の MP3 128kbps で約10時間分）
+- [ ] Stimulus でファイル選択時の事前チェック・送信中の進捗（%）表示・二重送信防止
+- [ ] タイトル未入力時はファイル名（拡張子なし）を入れる
+
+**完了条件:** MP3 / WAV はアップロードでき、それ以外の形式・600MB 超は日本語のエラーになること
+
+---
+
+### Issue #15: 一時保存と録音の長さの取得
+**ストーリーポイント: 2**　**Dependencies: #14**
+
+**タスク:**
+- [ ] アップロードファイルを `tmp/recordings/{id}/original.{ext}` に保存（DB には保存しない）
+- [ ] `ffprobe` で長さを取得し `duration_seconds` を保存（壊れたファイルは `failed` / `invalid_audio`）
+- [ ] 保存後に `TranscribeRecordingJob.perform_later(recording.id)`（トランザクションの外）
+
+**完了条件:** アップロード後に長さが保存され、ジョブがエンキューされること
+
+---
+
+### Issue #16: 音声の変換・分割サービス（AudioSplitter）
+**ストーリーポイント: 4**　**Dependencies: #15**
+
+**タスク:**
+- [ ] `AudioSplitter` サービス：録音の長さから、チャンク（`start_seconds` / `duration_seconds`）を DB に作る。長さは通常モード 600秒・話者識別モード 1,800秒（#40 で使う）。この時点ではファイルを作らない
+- [ ] `AudioSplitter.extract(recording, chunk)`：チャンクのジョブが送る直前に、元ファイルから `-ss` / `-t` でその長さだけ切り出す。送ったらすぐ削除する（サーバーの一時フォルダに置くのは「元ファイル＋1チャンク」だけにするため）
+  - 通常モードの MP3：再エンコードせずに切り出す（`-c copy`）。128kbps でも10分で約9.6MB のため 25MB に収まり、CPU をほとんど使わない（Render 無料プランは CPU が少ないため）
+  - 通常モードの WAV（リニアPCM）：16kHz・モノラル・32kbps の MP3 に変換しながら切り出す
+  - 話者識別モード：形式にかかわらず 16kHz・モノラル・32kbps の MP3 に変換する（30分で約7.2MB）
+- [ ] コマンドは配列で渡す（`Open3.capture3(*args)`、シェル経由にしない）・タイムアウトを設定
+- [ ] VP-20 の4形式（MP3 128 / 32 / 8kbps・PCM）の短いサンプルで確認
+
+**完了条件:** 25分の録音が通常モードで3チャンク（10分・10分・5分）になり、切り出した各ファイルが 25MB 未満で、送信後に残っていないこと
+
+---
+
+### Issue #17: アップロード・分割のテスト
+**ストーリーポイント: 3**　**Dependencies: #16**
+
+**タスク:**
+- [ ] `test/fixtures/files/` に短いテスト音声（数秒の MP3 / WAV）を置く
+- [ ] 形式・サイズ・他人の録音へのアクセス（404）・AudioSplitter の分割数（通常 / 話者識別）のテスト
+
+**完了条件:** テストが通ること
+
+<br>
+
+---
+
+<br>
+
+## Week 3: 文字起こし・進捗表示（20SP）
+
+<br>
+
+### Issue #18: Groq Whisper API クライアント
+**ストーリーポイント: 4**　**Dependencies: #17**
+
+**タスク:**
+- [ ] `GroqTranscriptionClient`（faraday + multipart・`language: "ja"`・`response_format: "verbose_json"`）
+- [ ] 戻り値は `{ text:, segments:, model: }` の Hash
+- [ ] エラーを種類ごとの例外に分ける（429 は `retry-after` を持つ `RateLimited`・5xx / タイムアウトは `Retryable`・4xx は `Fatal`）
+- [ ] API キーは `ENV.fetch("GROQ_API_KEY")`
+- [ ] モデル名は定数に直接書かず、`DEFAULT_GROQ_MODEL = "whisper-large-v3"` と `GROQ_MODEL = ENV.fetch("GROQ_MODEL", DEFAULT_GROQ_MODEL)` にする（モデルが廃止・自動転送されても Render の環境変数だけで切り替えられる。HabitFlow technical-notes 237）
+- [ ] 実際に使ったモデル名をレスポンスから取り、`asr_model` に保存する
+- [ ] 実装前に Groq の Rate Limits ページで上限と最大ファイルサイズを確認し、README の表を更新
+
+**完了条件:** Minitest のスタブで正常系・429・5xx・4xx のテストが通ること
+
+---
+
+### Issue #19: 文字起こしの全体ジョブ（TranscribeRecordingJob）
+**ストーリーポイント: 3**　**Dependencies: #18**
+
+**タスク:**
+- [ ] `splitting` に変更 → AudioSplitter → チャンクを作成（DB 操作だけトランザクション）→ `transcribing` に変更
+- [ ] チャンクごとに `TranscribeChunkJob` をエンキュー（トランザクションの外）
+- [ ] 失敗時は `failed` + `error_code`・一時音声を削除
+
+**完了条件:** アップロードからチャンク作成までが自動で進むこと
+
+---
+
+### Issue #20: チャンクの文字起こしジョブ（TranscribeChunkJob）
+**ストーリーポイント: 4**　**Dependencies: #19**
+
+**タスク:**
+- [ ] API を呼び、`text` / `segments`（録音全体の秒数に変換）/ `asr_model` / `engine` / `transcribed_at` を保存
+- [ ] `completed_chunks_count` を `update_all("completed_chunks_count = completed_chunks_count + 1")` で加算
+- [ ] 429 は `retry-after` 秒後に再実行（`resume_at` を保存）・5xx は回数制限つきでリトライ・4xx は失敗
+- [ ] 同時に API を叩きすぎないよう、ジョブの同時実行数を1に制限（GoodJob の concurrency 制御）
+- [ ] 呼び出すクライアントは `chunk.engine` で選ぶ形にしておく（#40 で Gemini を足す）
+
+**完了条件:** 全チャンクが文字起こしされ、429 のときは待ってから再開すること
+
+---
+
+### Issue #21: 完了処理（全文の結合・一時音声の削除）
+**ストーリーポイント: 2**　**Dependencies: #20**
+
+**タスク:**
+- [ ] 最後のチャンクが終わったら `position` 順に結合して `transcript_text` を作り `completed` に変更
+- [ ] 一時音声を削除し `audio_purged_at` を記録
+- [ ] 二重に完了処理が走らないよう、行ロック（`with_lock`）で判定
+- [ ] 全文を作る処理は `TranscriptBuilder` にまとめる（#40 で話者名つきの全文、#43 で話者名の変更後の作り直しに使う）
+
+**完了条件:** 完了後に全文が保存され、`tmp/recordings/{id}` が残っていないこと
+
+---
+
+### Issue #22: API 利用量の表示・上限ガード
+**ストーリーポイント: 3**　**Dependencies: #21**
+
+**タスク:**
+- [ ] 直近1時間・24時間の Groq の利用秒数を一覧に表示
+- [ ] Groq のチャンクを送る前に上限（定数で管理）を超えないか確認し、超える場合は空く時刻まで `wait_until` で後回し（`resume_at` を保存）
+- [ ] 上限の値は `config/x` に定数でまとめ、README の表と一致させる
+
+**完了条件:** 上限を超える長さの録音でも、エラーにならず時間をおいて最後まで処理されること
+
+---
+
+### Issue #23: 進捗のリアルタイム表示（Turbo Streams）
+**ストーリーポイント: 4**　**Dependencies: #22**
+
+**タスク:**
+- [ ] solid_cable を導入（開発・本番とも。本番は Puma のワーカーが2つあるため async では届かない）
+- [ ] 詳細ページの進捗部分をパーシャル化し、`id="recording_status_#{id}"` を付ける
+- [ ] `turbo_stream_from recording` をビューに置き、ジョブから `broadcast_replace_to recording`（チャンネル名を完全に一致させる）
+- [ ] 一覧ページの状態バッジも更新
+- [ ] 無料枠待ち（`resume_at` あり）のときは「HH:MM ごろに再開します」を表示
+- [ ] 処理中の詳細ページは5分おきに軽い状態確認のリクエストを送る（Render 無料プランは15分アクセスがないとスリープし、待機中のジョブも止まるため）。処理が終わったら止める
+
+**完了条件:** 詳細ページを開いたまま、進捗と完了表示が自動で切り替わること
+
+<br>
+
+---
+
+<br>
+
+## Week 4: 結果の表示・出力（20SP）
+
+<br>
+
+> この週の終わりで「アップロード → 文字起こし → コピー → Claude で議事録」が一通り動く。ここから自分の会議で使い始める。
+
+<br>
+
+### Issue #24: 録音詳細ページ（完了状態）
+**ストーリーポイント: 3**　**Dependencies: #23**
+
+**タスク:**
+- [ ] 「全文」タブ（`transcript_text`）と「タイムスタンプ付き」タブ（segments から表示）
+- [ ] タイトル・録音日・長さ・元ファイル名・文字数の表示
+- [ ] 長文でも読みやすい行間・文字サイズ（スマホは 16px 以上）
+
+**完了条件:** 2時間分のテキストでも表示が崩れず、タブを切り替えられること
+
+---
+
+### Issue #25: テキスト編集機能
+**ストーリーポイント: 2**　**Dependencies: #24**
+
+**タスク:**
+- [ ] `RecordingsController#edit / #update`（完了済みのみ・タイトルと全文・`transcript_edited_at` を更新）
+- [ ] 「元の文字起こしに戻す」（`TranscriptBuilder` で作り直す）
+- [ ] スマホでは保存・キャンセルをヘッダーに置く（キーボードでボタンが隠れるため）
+
+**完了条件:** 編集内容が保存され、元に戻せること
+
+---
+
+### Issue #26: コピー機能（全文・議事録プロンプト付き）
+**ストーリーポイント: 3**　**Dependencies: #25**
+
+**タスク:**
+- [ ] Stimulus の `clipboard_controller.js`（`static values` を定義・失敗時はテキストを選択状態にする）
+- [ ] 議事録プロンプトは、この時点では `config/locales` の定型文（「誤変換を文脈から補って議事録にしてください」・決定事項・ToDo・論点）。#37 でテンプレートから選べるようにする
+- [ ] コピーする中身：プロンプト＋タイトル・録音日・長さ＋全文
+- [ ] コピー後にトースト「コピーしました」
+
+**完了条件:** コピーした内容を Claude に貼り付けて議事録が作れること
+
+---
+
+### Issue #27: テキストのダウンロード（.txt / .md）
+**ストーリーポイント: 2**　**Dependencies: #26**
+
+**タスク:**
+- [ ] `GET /recordings/:id/download?format=txt|md`（`send_data`・UTF-8・ファイル名は「録音日_タイトル.txt」で使えない文字を除く）
+- [ ] `.md` は先頭にタイトル・録音日・長さを見出しで入れる
+- [ ] 出力の処理は `TranscriptExporter` にまとめる（#46・#47 で形式を足す）
+- [ ] リンクに `data-turbo="false"`
+
+**完了条件:** Windows のメモ帳・iPhone の「ファイル」アプリ・Android の「ファイル」アプリで文字化けせずに開けること
+
+---
+
+### Issue #28: 削除機能（M-1 モーダル）
+**ストーリーポイント: 2**　**Dependencies: #27**
+
+**タスク:**
+- [ ] `RecordingsController#destroy`（物理削除・一時音声も削除）・処理中は削除不可
+- [ ] M-1 モーダル（`content_for :modals` での独自モーダル。スマホは下から出るシート）
+- [ ] スマホの一覧には削除ボタンを置かない（押し間違い防止。詳細ページから削除）
+
+**完了条件:** 削除後に一覧から消え、DB とファイルの両方に残らないこと
+
+---
+
+### Issue #29: 失敗時の表示と再アップロード導線
+**ストーリーポイント: 2**　**Dependencies: #28**
+
+**タスク:**
+- [ ] `error_code` ごとの日本語メッセージ（invalid_audio「ファイルを読み込めませんでした」/ ffmpeg_failed「音声の変換に失敗しました」/ api_error「文字起こしサービスでエラーが続きました」/ interrupted「処理が中断されました」）
+- [ ] 「もう一度アップロードする」ボタン・「アップロードされた音声は削除済みです」の案内
+
+**完了条件:** どの失敗でも、次にすべきことが画面に書かれていること
+
+---
+
+### Issue #30: 中断された処理の検出
+**ストーリーポイント: 3**　**Dependencies: #29**
+
+**説明:** Render の再起動で一時音声が消えた場合、処理が「処理中」のまま止まる。cron に頼らず、画面を開いたときに検出する。
+
+**タスク:**
+- [ ] `Recording.mark_stalled_as_failed!`（`splitting` / `transcribing` で `updated_at` が30分以上前、かつ `resume_at` が未設定か過去のもの → `failed` / `interrupted`）
+- [ ] 一覧・詳細を開いたときに呼ぶ（自分の録音だけを対象）
+- [ ] チャンクジョブ側でも、一時音声がなければ `interrupted` で失敗にする
+
+**完了条件:** 一時ファイルを手動で消したとき、画面を開くと「処理が中断されました」と表示されること
+
+---
+
+### Issue #31: 個人情報をログに残さない設定
+**ストーリーポイント: 3**　**Dependencies: #30**
+
+**タスク:**
+- [ ] `filter_parameters` に `/\Atitle\z/`・`/\Atranscript_text\z/`・`/\Aname\z/`・`/\Abody\z/`・`/\Aq\z/`（検索語）などを完全一致で追加
+- [ ] コード中のログ出力は ID と件数・秒数だけにする（文字起こし結果・API のエラー本文を出さない）
+- [ ] Groq へ送るのは音声チャンクだけで、タイトル等を送らないことを確認
+
+**完了条件:** 本番ログで、アップロード・編集・API エラーのどれでも利用者の文章が出ていないこと
+
+<br>
+
+---
+
+<br>
+
+## Week 5: Google・LINE ログイン・設定・議事録プロンプト（20SP）
+
+<br>
+
+### Issue #32: Google ログイン
+**ストーリーポイント: 4**　**Dependencies: #31**
+
+**タスク:**
+- [ ] `omniauth-google-oauth2`・`omniauth-rails_csrf_protection`（開始は POST のみ・`button_to` に `data: { turbo: false }`）
+- [ ] Google Cloud の OAuth 同意画面は「テスト」のまま、自分の Google アカウントだけをテストユーザーにする
+- [ ] コールバックの判定順：① `(provider, uid)` の連携があればログイン ② ログイン中なら今のアカウントに連携（#34 の設定画面から）③ `email_verified` が true で、`ALLOWED_EMAILS` に入っているメールなら、同じメールのアカウントに連携してログイン（なければ作成）④ それ以外は「このアカウントではログインできません」
+- [ ] `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` は環境変数。本番と開発でリダイレクト URI を分けて登録
+
+**完了条件:** 自分の Google アカウントでログインでき、許可していない Google アカウントは拒否されること
+
+---
+
+### Issue #33: LINE ログイン
+**ストーリーポイント: 4**　**Dependencies: #32**
+
+**タスク:**
+- [ ] `omniauth-line-v2_1`（開始は POST のみ）
+- [ ] LINE Developers のチャネルは「開発中」のまま（チャネルの管理者だけがログインできる。自分用なので公開しない）
+- [ ] **LINE でのログインは、設定画面で連携済みのアカウントだけ。** LINE はメールアドレスを返さないことがあるため、新しいアカウントは作らず、同じメールの既存アカウントにも自動で統合しない（HabitFlow technical-notes 221）
+- [ ] 連携していない LINE アカウントでは「設定画面で LINE を連携してから使ってください」
+- [ ] `LINE_CHANNEL_ID` / `LINE_CHANNEL_SECRET` は環境変数
+
+**完了条件:** 設定画面で連携したあと、LINE でログインできること
+
+---
+
+### Issue #34: 設定ページ（アカウント・パスワード・連携）
+**ストーリーポイント: 4**　**Dependencies: #33**
+
+**タスク:**
+- [ ] `/settings`：ユーザー名・メールアドレスの変更（メールは `ALLOWED_EMAILS` に入っているものだけ）
+- [ ] パスワードの変更（今のパスワードが必要）。パスワードがないアカウント（Google だけで作った）は「パスワードを設定する」
+- [ ] Google・LINE の連携の追加・解除。**最後のログイン手段は解除させない**（`login_methods_count == 1` ならボタンを無効にし、サーバー側でも拒否）
+- [ ] 解除の確認は M-4 モーダル
+- [ ] 議事録プロンプトの設定（#36）へのリンク
+
+**完了条件:** 連携の追加・解除とパスワード変更ができ、ログインできなくなる操作はできないこと
+
+---
+
+### Issue #35: PromptTemplate モデルと初期テンプレート
+**ストーリーポイント: 2**　**Dependencies: #34**
+
+**タスク:**
+- [ ] マイグレーション（name / body / position / is_default・`UNIQUE(user_id) WHERE is_default`）
+- [ ] バリデーション（name 必須・50文字以内 / body 必須・4,000文字以内）
+- [ ] アカウント作成時に初期テンプレート3つ（会議用〔既定〕・講義用・1on1 用）を作る（既存のアカウントには `bin/rails runner` の一度きりの処理で作る）
+- [ ] 既定を変えるときは、トランザクションの中で古い既定を外してから付ける
+
+**完了条件:** アカウント作成後に3つのテンプレートがあり、既定は1つだけであること
+
+---
+
+### Issue #36: 議事録プロンプトの管理画面
+**ストーリーポイント: 3**　**Dependencies: #35**
+
+**タスク:**
+- [ ] `/prompt_templates`（一覧・作成・編集・削除・「既定にする」・上下の並び替え）
+- [ ] 本文の入力欄の下に「コピーするときは、この文のあとにタイトル・録音日・全文が続きます」と表示
+- [ ] 削除の確認は M-3 モーダル。最後の1つは削除させない・既定を削除したら一番上を既定にする
+
+**完了条件:** テンプレートの作成・編集・削除・既定の変更・並び替えができること
+
+---
+
+### Issue #37: コピー時にテンプレートを選ぶ
+**ストーリーポイント: 1**　**Dependencies: #36**
+
+**タスク:**
+- [ ] 詳細ページの「議事録プロンプト付きでコピー」は既定のテンプレートを使う。横の ▾ から別のテンプレートを選んでコピーできる
+
+**完了条件:** 選んだテンプレートの文でコピーされること
+
+---
+
+### Issue #38: Week 5 のテスト
+**ストーリーポイント: 2**　**Dependencies: #37**
+
+**タスク:**
+- [ ] OmniAuth のテストモード（`OmniAuth.config.mock_auth`）で、Google の4つの判定順・LINE の連携あり / なし
+- [ ] 最後のログイン手段を解除できないこと・既定のテンプレートが1つだけになること・他人のテンプレートにアクセスできないこと（404）
+
+**完了条件:** テストが通ること
+
+<br>
+
+---
+
+<br>
+
+## Week 6: 話者識別モード（20SP）
+
+<br>
+
+### Issue #39: Gemini 文字起こしクライアント
+**ストーリーポイント: 4**　**Dependencies: #38**
+
+**タスク:**
+- [ ] 実装前に、Gemini の音声文字起こしと話者識別の公式ドキュメントで、モデル名・1回の長さの上限・送れるファイルの大きさ・無料枠の上限を確認し、README を更新
+- [ ] `GeminiTranscriptionClient`：話者識別ありで文字起こしし、`{ text:, segments: [{ start:, end:, speaker:, text: }], model: }` を返す
+- [ ] モデル名は `DEFAULT_GEMINI_MODEL` と `GEMINI_MODEL = ENV.fetch("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)`。`temperature` などは既定値のまま使う（HabitFlow technical-notes 237）
+- [ ] API キーは `ENV.fetch("GEMINI_API_KEY")`
+- [ ] 例外は Groq と同じ3種類（`RateLimited` / `Retryable` / `Fatal`）に加え、1日の無料枠を使い切ったことが分かる `QuotaExhausted`
+
+**完了条件:** スタブで正常系・429・無料枠切れ・5xx・4xx のテストが通ること
+
+---
+
+### Issue #40: 話者識別モードの処理
+**ストーリーポイント: 4**　**Dependencies: #39**
+
+**タスク:**
+- [ ] `speaker` モードの録音は 1,800秒（30分）ごとのチャンクにし、`engine: :gemini` で作る
+- [ ] segments の `speaker`（例：`spk_1`）を保存
+- [ ] `TranscriptBuilder` が、話者が変わるごとに「話者1：…」の行で全文を作る
+- [ ] Groq の利用量の計算に Gemini のチャンクが入らないことを確認
+
+**完了条件:** 話者識別モードの録音が、話者ごとの行に分かれた全文で完了すること
+
+---
+
+### Issue #41: Gemini の上限・失敗時に Groq へ切り替える
+**ストーリーポイント: 3**　**Dependencies: #40**
+
+**タスク:**
+- [ ] 429 は `retry-after` に従って待つ
+- [ ] 1日の無料枠を使い切った（`QuotaExhausted`）ときは、残りのチャンクを `engine: :groq` に切り替えて続ける（その部分は話者なし。音声は手元にあるのでやり直しは不要）
+- [ ] 詳細ページに「話者識別の無料枠を使い切ったため、00:30:00 以降は話者なしで文字起こししました」を表示
+
+**完了条件:** Gemini が使えなくなっても、録音が失敗せずに最後まで文字起こしされること
+
+---
+
+### Issue #42: アップロード画面の「話者を分ける」
+**ストーリーポイント: 1**　**Dependencies: #41**
+
+**タスク:**
+- [ ] チェックボックス「話者を分ける（Gemini を使う）」。初期値はオフ
+- [ ] チェックしたときだけ、注意書き「Google の無料枠を使うため、送った音声が Google のサービス改善に使われます。社外秘の会議ではオフにしてください」を表示
+
+**完了条件:** チェックの有無で `transcription_mode` が保存されること
+
+---
+
+### Issue #43: 話者の表示と話者名の変更（M-2）
+**ストーリーポイント: 3**　**Dependencies: #42**
+
+**タスク:**
+- [ ] 全文・タイムスタンプ付きの両方で、話者ごとに色分けして表示
+- [ ] M-2 モーダルで「話者1 → 山田」のように名前を付け替え（`speaker_names` に保存）
+- [ ] 全文をまだ編集していなければ `TranscriptBuilder` で作り直す。編集済みなら、行頭の「話者1：」だけを新しい名前に置き換える
+- [ ] 「30分の区切りをまたぐと、同じ人が別の話者番号になることがあります」の案内
+
+**完了条件:** 名前を付け替えると、全文・タイムスタンプ付き・コピー・ダウンロードのすべてに反映されること
+
+---
+
+### Issue #44: 話者識別の実機検証
+**ストーリーポイント: 3**　**Dependencies: #43**
+
+**タスク:**
+- [ ] VP-20 で2人・3人・4人の会話を録り、話者の分かれ方・30分の区切りでの話者番号のずれ・処理時間を記録
+- [ ] 結果を `docs/speaker_verification.md` にまとめ、README に「何人までなら実用になるか」を書く
+
+**完了条件:** 話者識別モードを使う場面の目安が、根拠つきで決まっていること
+
+---
+
+### Issue #45: 話者識別のテスト
+**ストーリーポイント: 2**　**Dependencies: #44**
+
+**タスク:**
+- [ ] 話者識別モードの分割数・全文の作り方・話者名の変更（編集前 / 編集後）・Groq への切り替え・他人の録音の話者名を変えられないこと
+
+**完了条件:** テストが通ること
+
+<br>
+
+---
+
+<br>
+
+## Week 7: 出力形式・検索・品質（20SP）
+
+<br>
+
+### Issue #46: 字幕形式のダウンロード（.srt / .vtt）
+**ストーリーポイント: 2**　**Dependencies: #45**
+
+**タスク:**
+- [ ] `TranscriptExporter` に srt / vtt を追加（segments から作る。話者があれば「山田：」を先頭に付ける）
+- [ ] 時刻の形式（srt は `00:01:02,500`、vtt は `00:01:02.500`）のテスト
+
+**完了条件:** 作ったファイルを VLC などの動画プレーヤーで字幕として読み込めること
+
+---
+
+### Issue #47: Word 形式のダウンロード（.docx）
+**ストーリーポイント: 3**　**Dependencies: #46**
+
+**タスク:**
+- [ ] `rubyzip` で最小限の .docx（タイトル・録音日・長さの見出し＋本文の段落）を組み立てる。外部のサービスは使わない
+- [ ] 話者識別モードでは、話者名を太字にする
+- [ ] XML に入れる文字はすべてエスケープする
+
+**完了条件:** Word・Google ドキュメント・iPhone の「ファイル」アプリで開けること
+
+---
+
+### Issue #48: スマホの共有ボタン
+**ストーリーポイント: 2**　**Dependencies: #47**
+
+**タスク:**
+- [ ] Web Share API（`navigator.share`）で、全文のテキスト、または .txt / .md ファイルを LINE・メモ・Google ドライブなどへ送る
+- [ ] `navigator.canShare` で使えない環境（多くの PC のブラウザ）ではボタンを出さない
+- [ ] 共有を途中でやめた（`AbortError`）ときは何も表示しない
+
+**完了条件:** iPhone と Android で、LINE とメモアプリに送れること
+
+---
+
+### Issue #49: 全文検索
+**ストーリーポイント: 3**　**Dependencies: #48**
+
+**タスク:**
+- [ ] 録音一覧に検索ボックス（タイトルと全文が対象）
+- [ ] `ILIKE` と `sanitize_sql_like` で検索し、#11 の `pg_trgm` の GIN インデックスを使う
+- [ ] 結果のカードに、見つかった前後の約80文字を表示し、検索語を `<mark>` で囲む（文字はエスケープしてから囲む）
+- [ ] 一覧のクエリで `transcript_text` を全部読み込まない（前後の文字だけを SQL で切り出す）
+
+**完了条件:** 2文字以上の語で録音を探せ、見つかった場所が分かること
+
+---
+
+### Issue #50: Sentry（エラー監視）
+**ストーリーポイント: 2**　**Dependencies: #49**
+
+**タスク:**
+- [ ] `sentry-ruby` / `sentry-rails`（`SENTRY_DSN` は環境変数・本番だけ有効）
+- [ ] `send_default_pii = false`・`before_send` でリクエストの本文とパラメータを送らない
+- [ ] ブラウザ側の SDK は入れない（自分用のため、サーバー側だけで十分）
+
+**完了条件:** 本番でわざと起こしたエラーが Sentry に届き、利用者の文章が含まれていないこと
+
+---
+
+### Issue #51: セキュリティ対策
+**ストーリーポイント: 3**　**Dependencies: #50**
+
+**タスク:**
+- [ ] Brakeman 0件・`bundle-audit` 0件
+- [ ] gem を更新したら `git diff Gemfile.lock` で版が下がっていないことを確認。GoodJob はマイナー更新でも `good_job:update` のマイグレーションが要ることがある
+- [ ] すべての `find` が `current_user` 経由であることを grep で確認（録音・テンプレート・連携）
+- [ ] アップロード：中身による形式判定・ファイル名をパスに使わない・ffmpeg をシェル経由で呼ばない
+- [ ] rack-attack でログイン・アカウント作成・アップロードの回数制限
+- [ ] `/up` は rack-attack の `safelist` に入れ、ヘルスチェックで Neon（DB）に触れないことを確認する
+
+**完了条件:** 上記がすべて確認できていること
+
+---
+
+### Issue #52: エラーページ・フラッシュ
+**ストーリーポイント: 2**　**Dependencies: #51**
+
+**タスク:**
+- [ ] 404 / 422 / 500 のカスタムページ（`format.any { head status, content_type: "text/plain" }` を含める）
+- [ ] `rescue_from` は `StandardError` を一番先に、個別のエラーを後ろに書く（あとに書いたものほど先に調べられるため。technical-notes 229）
+- [ ] 古い画面からの送信（CSRF トークンのずれ）は、フォームなら案内付きで元の画面へ、`fetch` なら 422 と `X-Stale-Page` ヘッダーを返し、画面を一番上から表示し直して案内を出す
+
+**完了条件:** エラー時に分かりやすいページが表示されること
+
+---
+
+### Issue #53: レスポンシブ・アクセシビリティ
+**ストーリーポイント: 3**　**Dependencies: #52**
+
+**タスク:**
+- [ ] タップ領域 44px・入力欄 16px 以上（iPhone で拡大されないように）
+- [ ] スキップリンク・`aria-current`・フォーカスリング・進捗バーの `role="progressbar"`・モーダルのフォーカス管理と Esc で閉じる
+- [ ] `docs/design/koelog_ui_sp.html` のモックアップと実際の画面を見比べる
+
+**完了条件:** スマホで全ページが操作でき、キーボードだけで主要操作ができること
+
+<br>
+
+---
+
+<br>
+
+## Week 8: 総合テスト・本番確認・完了判定（20SP）
+
+<br>
+
+### Issue #54: 統合テスト（全体）
+**ストーリーポイント: 4**　**Dependencies: #53**
+
+**タスク:**
+- [ ] 作成 → アップロード → 分割 → 文字起こし（API はスタブ）→ 完了 → コピー → 編集 → 各形式のダウンロード → 検索 → 削除
+- [ ] 話者識別モード → 話者名の変更 → Groq への切り替え
+- [ ] 429 で待機して再開・API 失敗・中断の検出
+- [ ] 修正前のコードで新しいテストが失敗することを `git stash` で確認してから信じる
+
+**完了条件:** 主要フローのテストが通ること
+
+---
+
+### Issue #55: VP-20 実機での検証
+**ストーリーポイント: 2**　**Dependencies: #54**
+
+**タスク:**
+- [ ] VP-20 の4つの録音形式で同じ会話を録り、文字起こしの精度・処理時間・ファイルサイズを記録
+- [ ] 胸ポケット録音（Anti-Rustle Filter あり / なし）・会議モードでの比較
+- [ ] 結果を `docs/vp20_verification.md` にまとめ、README に推奨設定を書く
+
+**完了条件:** 推奨の録音設定が根拠つきで決まっていること
+
+---
+
+### Issue #56: パフォーマンス確認
+**ストーリーポイント: 2**　**Dependencies: #55**
+
+**タスク:**
+- [ ] Bullet（N+1・不要な includes）
+- [ ] 一覧・検索で `transcript_text` を全部読み込まない
+- [ ] 2時間の録音の処理中に、Render のメモリが 512MB を超えないことを Metrics で確認（超える場合は `WEB_CONCURRENCY=1` を検討）
+
+**完了条件:** 一覧のクエリ数が録音の件数に比例しないこと
+
+---
+
+### Issue #57: 本番環境への最終デプロイと動作確認
+**ストーリーポイント: 3**　**Dependencies: #56**
+
+**タスク:**
+- [ ] 環境変数（`GROQ_API_KEY`・`GEMINI_API_KEY`・`ALLOWED_EMAILS`・Google / LINE・`SENTRY_DSN`）の確認・マイグレーション
+- [ ] 本番で 5分・1時間・2時間の録音（通常モード）と、30分の録音（話者識別モード）を処理し、完了まで確認
+- [ ] Google・LINE ログインを本番の URL で確認
+- [ ] Neon の Compute 使用量（CU-時間）を確認（常時起動の ping は入れない）
+
+**完了条件:** 本番で全機能が動くこと
+
+---
+
+### Issue #58: README とドキュメント整備
+**ストーリーポイント: 2**　**Dependencies: #57**
+
+**タスク:**
+- [ ] 機能一覧・セットアップ手順（環境変数の一覧と取り方）・使い方・スクリーンショット・技術スタック
+- [ ] 既知の制約（Render のスリープ・無料枠・処理中の再起動・話者番号のずれ）を明記
+- [ ] 画面遷移図・ER図・`docs/design/` の HTML を実装に合わせて更新
+
+**完了条件:** README だけで使い方と制約が分かること
+
+---
+
+### Issue #59: 画面操作チェックリストの作成
+**ストーリーポイント: 2**　**Dependencies: #58**
+
+**タスク:**
+- [ ] `docs/manual_check.md` に、全画面の操作手順と期待する結果を表で書く（ログイン前・3つのログイン方法・エラー・スマホ・他人のデータへのアクセス）
+- [ ] VP-20 の実ファイル（短い録音・1時間・2時間・話者識別）での確認手順を入れる
+- [ ] 待ち時間（何秒・何分待つか）と操作の順番まで書く（HabitFlow の教訓）
+
+**完了条件:** チェックリストだけを見て、同じ手順で確認できること
+
+---
+
+### Issue #60: 自動テストの最終確認
+**ストーリーポイント: 1**　**Dependencies: #59**
+
+**タスク:**
+- [ ] `db:environment:set RAILS_ENV=development` → `db:test:prepare` → `bin/rails test` を実行し、全件緑を確認
+- [ ] Brakeman 0件・`bundle-audit` 0件
+- [ ] テストの件数と結果を README に記録
+
+**完了条件:** 0 failures / 0 errors / 0 skips であること
+
+---
+
+### Issue #61: 最終バグ修正バッファ
+**ストーリーポイント: 3**　**Dependencies: #60**
+
+---
+
+### Issue #62: 完了判定
+**ストーリーポイント: 1**　**Dependencies: #61**
+
+**タスク:**
+- [ ] 本番環境で `docs/manual_check.md` の全項目を実施し、結果（OK / NG・日付）を記録
+- [ ] 自動テストを最後にもう一度実行
+
+**完了条件:** 自動テストがすべて通り、画面操作チェックがすべて OK であること（どちらかに NG があれば #61 に戻って直す）
+
+<br>
+
+---
+
+<br>
+
+## ストーリーポイント集計
+
+<br>
+
+| 週 | 内容 | Issue | SP | 累計 |
+|:---|:---|:---|:---:|:---:|
+| Week 1 | 環境構築・認証・デプロイ | #1〜#9 | 20 | 20 |
+| Week 2 | アップロード・音声の分割 | #10〜#17 | 20 | 40 |
+| Week 3 | 文字起こし・進捗表示 | #18〜#23 | 20 | 60 |
+| Week 4 | 結果の表示・出力（ここから使い始める） | #24〜#31 | 20 | 80 |
+| Week 5 | Google・LINE ログイン・設定・議事録プロンプト | #32〜#38 | 20 | 100 |
+| Week 6 | 話者識別モード | #39〜#45 | 20 | 120 |
+| Week 7 | 出力形式・検索・品質 | #46〜#53 | 20 | 140 |
+| Week 8 | 総合テスト・本番確認・完了判定 | #54〜#62 | 20 | 160 |
+
+<br>
+
+## 作らないもの
+
+<br>
+
+| 機能 | 理由 |
+|:---|:---|
+| アプリ内での録音・リアルタイム文字起こし | 録音はボイスレコーダー（VP-20 など）で行い、本アプリは録音済みファイルの文字起こしだけを扱う |
+| ランディングページ・利用規約・プライバシーポリシー | 自分用で、許可したアカウントしか使えないため |
+| パスワード再設定（メール送信） | Google・LINE でもログインできれば困らない。メール送信サービスの設定が要らない |
+| 退会 | 自分用のため。録音は1件ずつ削除できる |
+| デモデータ（seeds） | 自分の実際の録音で確認するため |
+| タグ付け・失敗したチャンクだけの再実行・固有名詞の登録・PWA | 使ってみて必要になったら追加する（そのときに ISSUE を足す） |

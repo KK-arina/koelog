@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KoeLog 画面遷移図</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; line-height: 1.7; color: #1e293b; max-width: 980px; margin: 0 auto; padding: 24px; background: #f8fafc; }
+    h1 { color: #0f766e; border-bottom: 3px solid #14b8a6; padding-bottom: 10px; margin-top: 48px; font-size: 22px; }
+    h2 { color: #0f766e; border-left: 5px solid #14b8a6; padding-left: 12px; margin-top: 28px; font-size: 16px; }
+    .cover-page { text-align: center; padding: 54px 20px; background: linear-gradient(135deg, #134e4a 0%, #0f766e 55%, #14b8a6 100%); border-radius: 12px; color: #fff; margin-bottom: 36px; }
+    .cover-page h1 { font-size: 32px; margin: 0 0 12px; border: none; color: #fff; line-height: 1.3; }
+    .cover-page .version { font-size: 14px; opacity: .88; margin: 4px 0; }
+    .stats { display: flex; justify-content: center; gap: 18px; margin-top: 26px; flex-wrap: wrap; }
+    .stat-item { background: rgba(255,255,255,.15); border-radius: 8px; padding: 10px 20px; }
+    .stat-num { font-size: 26px; font-weight: 800; }
+    .stat-label { font-size: 11px; opacity: .85; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 5px; margin: 16px 0; }
+    .toc-item { font-size: 13px; padding: 6px 10px; background: #fff; border-radius: 4px; border-left: 3px solid #14b8a6; }
+    .toc-item a { color: #0f766e; text-decoration: none; }
+    .flow-diagram { background: #f1f5f9; padding: 16px; border-radius: 6px; border: 1px solid #cbd5e1; font-family: "SFMono-Regular", Consolas, "Courier New", monospace; white-space: pre; margin: 14px 0; font-size: 12px; line-height: 1.6; overflow-x: auto; }
+    .alert { padding: 12px 16px; margin: 14px 0; border-radius: 6px; border-left: 4px solid; font-size: 13px; }
+    .alert-info { background: #f0fdfa; border-color: #14b8a6; color: #134e4a; }
+    .alert-warning { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+    .alert-danger { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .alert-blue { background: #eff6ff; border-color: #3b82f6; color: #1e40af; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 12.5px; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    th, td { border: 1px solid #e2e8f0; padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #0f766e; color: #fff; font-weight: 700; white-space: nowrap; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #fff; vertical-align: 2px; }
+    .b-public { background: #64748b; } .b-auth { background: #0f766e; } .b-auto { background: #6366f1; } .b-future { background: #f59e0b; color: #1e293b; }
+    .st { padding: 2px 8px; border-radius: 10px; font-weight: 700; font-size: 11px; white-space: nowrap; }
+    .st-gray { background: #e2e8f0; color: #334155; } .st-amber { background: #fef3c7; color: #92400e; } .st-blue { background: #dbeafe; color: #1e40af; } .st-green { background: #dcfce7; color: #166534; } .st-red { background: #fee2e2; color: #991b1b; }
+    ul { margin: 8px 0; padding-left: 22px; } li { margin: 4px 0; font-size: 13px; }
+    code { background: #f1f5f9; padding: 1px 5px; border-radius: 3px; font-family: "SFMono-Regular", Consolas, monospace; font-size: 11.5px; overflow-wrap: anywhere; }
+    .map { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; overflow-x: auto; margin: 14px 0; min-height: 200px; }
+    .map svg { display: block; margin: auto; max-width: 100%; height: auto; }
+    .map .status { color: #64748b; font-size: 13px; text-align: center; padding: 30px; }
+    .footer { margin-top: 30px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.8; background: #fff; padding: 16px; border-radius: 8px; }
+    @media (max-width: 600px) { body { padding: 12px; } th, td { padding: 7px 8px; } }
+    @media print { .cover-page { -webkit-print-color-adjust: exact; print-color-adjust: exact; } h1 { page-break-before: always; } .cover-page h1, h1#toc { page-break-before: auto; } }
+  </style>
+</head>
+<body>
+
+  <div class="cover-page">
+    <h1>🎙️ KoeLog<br>画面遷移図設計書</h1>
+    <p class="version">自分用・全機能（docs/screen_flow.md と同じ内容）</p>
+    <p class="version">2026年12月 更新</p>
+    <div class="stats">
+      <div class="stat-item"><div class="stat-num">11</div><div class="stat-label">画面数（05 は3状態）</div></div>
+      <div class="stat-item"><div class="stat-num">4</div><div class="stat-label">モーダル</div></div>
+      <div class="stat-item"><div class="stat-num">10</div><div class="stat-label">フロー数</div></div>
+      <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">ログイン方法</div></div>
+    </div>
+  </div>
+
+  <h1 id="toc">📋 目次</h1>
+  <div class="toc-grid">
+    <div class="toc-item">0. <a href="#common">共通仕様</a></div>
+    <div class="toc-item">全体図 <a href="#map">画面遷移の全体図</a></div>
+    <div class="toc-item">1. <a href="#s01">ログイン</a></div>
+    <div class="toc-item">2. <a href="#s02">アカウント作成</a></div>
+    <div class="toc-item">3. <a href="#s03">録音一覧（検索）</a></div>
+    <div class="toc-item">4. <a href="#s04">アップロード</a></div>
+    <div class="toc-item">5. <a href="#s05">録音詳細（処理中・完了・失敗）</a></div>
+    <div class="toc-item">6. <a href="#s06">テキスト編集</a></div>
+    <div class="toc-item">7. <a href="#s07">設定</a></div>
+    <div class="toc-item">8・9. <a href="#s08">議事録プロンプト</a></div>
+    <div class="toc-item">10・11. <a href="#s10">エラーページ</a></div>
+    <div class="toc-item">M-1〜M-4. <a href="#modals">モーダル</a></div>
+    <div class="toc-item"><a href="#header">ヘッダー・ナビゲーション</a></div>
+    <div class="toc-item"><a href="#flows">フロー1〜10</a></div>
+    <div class="toc-item"><a href="#allscreens">全画面一覧</a></div>
+    <div class="toc-item"><a href="#notmake">作らない画面</a></div>
+  </div>
+
+  <h1 id="common">📌 0. 共通仕様（全画面のルール）</h1>
+  <div class="alert alert-info">自分用のアプリなので、MVP と本リリースに分けず、全機能を1つの設計にしています。使えるのは許可したアカウントだけなので、ランディングページ・利用規約・プライバシーポリシーは作りません。</div>
+
+  <h2>認証ルール</h2>
+  <div class="table-wrap"><table>
+    <tr><th>区分</th><th>対象</th><th>動き</th></tr>
+    <tr><td>未ログインで閲覧可</td><td>01 ログイン / 02 アカウント作成</td><td>そのまま表示</td></tr>
+    <tr><td>ログイン必須</td><td>上記以外すべて</td><td><code>/login?redirect_to={path}</code> へリダイレクトし、ログイン後に元のページへ戻す</td></tr>
+    <tr><td><code>/</code> を開いた</td><td>—</td><td>未ログインなら 01、ログイン済みなら 03</td></tr>
+    <tr><td>ログイン済みで 01・02 を開いた</td><td>—</td><td>03 録音一覧へリダイレクト</td></tr>
+  </table></div>
+
+  <h2>使えるアカウント</h2>
+  <div class="table-wrap"><table>
+    <tr><th>ログイン方法</th><th>使える条件</th></tr>
+    <tr><td>メールアドレス＋パスワード</td><td>環境変数 <code>ALLOWED_EMAILS</code> に入っているメールで作ったアカウント</td></tr>
+    <tr><td>Google</td><td>連携済み、または <code>email_verified</code> が true で <code>ALLOWED_EMAILS</code> に入っているメール（初回は自動で連携・作成）</td></tr>
+    <tr><td>LINE</td><td>07 設定で連携済みのアカウントだけ（LINE からは新しいアカウントを作らない）</td></tr>
+  </table></div>
+
+  <h2>データの所有者チェック</h2>
+  <div class="alert alert-danger">録音・プロンプト・連携は必ず <code>current_user.recordings.find(params[:id])</code> のように取得する。他人のデータの URL を開いた場合は <strong>404</strong>（存在を知らせない）。</div>
+
+  <h2>処理状態（recordings.status）</h2>
+  <div class="table-wrap"><table>
+    <tr><th>status</th><th>画面の表示</th><th>次の状態</th></tr>
+    <tr><td><span class="st st-gray">uploaded (0)</span></td><td>「待機中」</td><td>splitting</td></tr>
+    <tr><td><span class="st st-amber">splitting (1)</span></td><td>「音声を変換しています」</td><td>transcribing / failed</td></tr>
+    <tr><td><span class="st st-blue">transcribing (2)</span></td><td>「文字起こし中（n / m）」＋進捗バー</td><td>completed / failed</td></tr>
+    <tr><td><span class="st st-green">completed (3)</span></td><td>全文テキスト</td><td>—</td></tr>
+    <tr><td><span class="st st-red">failed (4)</span></td><td>失敗の理由と「もう一度アップロードする」</td><td>—</td></tr>
+  </table></div>
+  <div class="alert alert-info">
+    進捗は Turbo Streams（solid_cable）で自動更新する。ページの再読み込みは不要。<br>
+    Render の再起動などで止まった録音は、一覧・詳細を開いたときに「最終更新から30分以上たった処理中の録音」を <code>failed</code>（理由：処理が中断されました）に変える。深夜の cron に頼らない。<br>
+    処理中の詳細ページは5分ごとに状態を問い合わせ、処理中だけ Render をスリープさせない。
+  </div>
+
+  <h2>タイムゾーン</h2>
+  <div class="alert alert-blue"><code>config.time_zone = "Tokyo"</code> を最初の Issue で設定する。時刻は必ず <code>Time.current</code> / <code>Date.current</code> を使う。HabitFlow の AM4:00 境界は使わない。</div>
+
+  <h1 id="map">🗺️ 画面遷移の全体図</h1>
+  <div class="map" id="map-box"><p class="status">全体図を描いています…</p></div>
+  <div class="alert alert-info">四角は画面、六角形はモーダル、平行四辺形は画面ではない操作（外部の認証・コピー・ダウンロード・共有）。「（自動）」は利用者の操作なしで切り替わる遷移。10 404・11 500 はどこからでも出るため省略。</div>
+
+  <h1 id="s01">🔐 1. ログイン <span class="badge b-public">未ログイン</span></h1>
+  <div class="table-wrap"><table>
+    <tr><th>要素</th><th>遷移先</th><th>条件</th></tr>
+    <tr><td>Google でログイン</td><td>Google の認証 → 03 録音一覧</td><td>許可されていない Google アカウントは 01（「このアカウントではログインできません」）</td></tr>
+    <tr><td>LINE でログイン</td><td>LINE の認証 → 03 録音一覧</td><td>連携していない LINE は 01（「設定画面で LINE を連携してから使ってください」）</td></tr>
+    <tr><td>メール＋パスワードでログイン成功</td><td>03 録音一覧</td><td><code>redirect_to</code> があればそのページ（オープンリダイレクト対策済みのパスのみ）</td></tr>
+    <tr><td>ログイン失敗</td><td>01（エラー表示）</td><td>422。どちらが違うかは言わない</td></tr>
+    <tr><td>アカウントを作成</td><td>02 アカウント作成</td><td></td></tr>
+  </table></div>
+  <div class="alert alert-warning">Google・LINE の開始は POST だけ（<code>omniauth-rails_csrf_protection</code>）。ボタンは <code>button_to</code> に <code>data: { turbo: false }</code>。</div>
+
+  <h1 id="s02">✍️ 2. アカウント作成 <span class="badge b-public">未ログイン</span></h1>
+  <div class="table-wrap"><table>
+    <tr><th>要素</th><th>遷移先</th><th>備考</th></tr>
+    <tr><td>作成する</td><td>03 録音一覧</td><td>自動ログイン。議事録プロンプト3つ（会議用〔既定〕・講義用・1on1 用）を作る</td></tr>
+    <tr><td>許可されていないメール</td><td>02（エラー表示）</td><td>「このメールアドレスでは登録できません」（許可リストの中身は出さない）</td></tr>
+    <tr><td>ログインはこちら</td><td>01 ログイン</td><td></td></tr>
+  </table></div>
+
+  <h1 id="s03">🏠 3. 録音一覧（ホーム） <span class="badge b-auth">ログイン必須</span></h1>
+  <div class="table-wrap"><table>
+    <tr><th>要素</th><th>遷移先</th><th>備考</th></tr>
+    <tr><td>+ アップロード</td><td>04 アップロード</td><td>無料枠の上限に達しているときは注意文を表示（押すことはできる）</td></tr>
+    <tr><td>検索ボックス</td><td>03（検索結果）</td><td>タイトルと全文が対象。見つかった前後の約80文字を表示し、検索語に色を付ける</td></tr>
+    <tr><td>録音カード</td><td>05 録音詳細</td><td>状態バッジ・録音日・長さ・話者識別モードのマーク</td></tr>
+    <tr><td>カードの「削除」（PC のみ）</td><td>M-1</td><td>処理中は表示しない。スマホは押し間違いを防ぐため詳細ページから削除</td></tr>
+    <tr><td>Groq の利用量メーター</td><td>—</td><td>直近1時間（上限120分）・直近24時間（上限8時間）</td></tr>
+    <tr><td>Empty State「最初の録音をアップロード」</td><td>04 アップロード</td><td>録音0件のとき</td></tr>
+  </table></div>
+
+  <h1 id="s04">⬆️ 4. アップロード <span class="badge b-auth">ログイン必須</span></h1>
+  <div class="table-wrap"><table>
+    <tr><th>要素</th><th>遷移先</th><th>備考</th></tr>
+    <tr><td>ファイル選択 / ドラッグ&amp;ドロップ</td><td>—</td><td><code>.mp3</code> / <code>.wav</code>、600MB まで（VP-20 標準の MP3 128kbps で約10時間分）</td></tr>
+    <tr><td>タイトル（必須）/ 録音日（任意）</td><td>—</td><td>タイトル未入力時はファイル名を初期値にする</td></tr>
+    <tr><td>話者を分ける（Gemini を使う）</td><td>—</td><td>初期値はオフ。チェックすると「送った音声が Google のサービス改善に使われます。社外秘の会議ではオフに」を表示</td></tr>
+    <tr><td>アップロードして文字起こし</td><td>05-A 詳細（処理中）</td><td>送信中はボタンを無効化し進捗（%）を表示</td></tr>
+    <tr><td>キャンセル</td><td>03 録音一覧</td><td></td></tr>
+    <tr><td>検証エラー</td><td>04（エラー表示）</td><td>形式・サイズ・タイトル</td></tr>
+  </table></div>
+
+  <h1 id="s05">📄 5. 録音詳細 <span class="badge b-auth">ログイン必須</span></h1>
+  <div class="alert alert-info">同じ URL（<code>/recordings/:id</code>）で、status によって表示が3つに分かれる。処理中から完了・失敗への切り替えは自動。</div>
+  <div class="table-wrap"><table>
+    <tr><th>状態</th><th>要素</th><th>遷移先</th></tr>
+    <tr><td>05-A 処理中</td><td>進捗バー（n / m チャンク）・今の段階</td><td>自動で 05-B / 05-C に切り替わる</td></tr>
+    <tr><td>05-A 処理中</td><td>無料枠待ち（<code>resume_at</code> あり）</td><td>「無料枠の上限のため HH:MM ごろに再開します」</td></tr>
+    <tr><td>05-B 完了</td><td>タブ「全文」/「タイムスタンプ付き」</td><td>同一画面。話者識別モードは話者ごとに色分け</td></tr>
+    <tr><td>05-B 完了</td><td>議事録プロンプト付きでコピー</td><td>既定のテンプレート。▾ で別のテンプレートを選べる</td></tr>
+    <tr><td>05-B 完了</td><td>全文をコピー</td><td>クリップボード（トースト「コピーしました」）</td></tr>
+    <tr><td>05-B 完了</td><td>ダウンロード</td><td>.txt / .md / .srt / .vtt / .docx</td></tr>
+    <tr><td>05-B 完了</td><td>共有（スマホ）</td><td>LINE・メモ・Google ドライブなど。使えないブラウザでは表示しない</td></tr>
+    <tr><td>05-B 完了</td><td>話者名を変更（話者識別モード）</td><td>M-2</td></tr>
+    <tr><td>05-B 完了</td><td>Gemini の無料枠切れで一部を Groq に切り替えたとき</td><td>「00:30:00 以降は話者なしで文字起こししました」</td></tr>
+    <tr><td>05-B 完了</td><td>編集</td><td>06 テキスト編集</td></tr>
+    <tr><td>05-B / 05-C</td><td>削除</td><td>M-1</td></tr>
+    <tr><td>05-C 失敗</td><td>もう一度アップロードする</td><td>04 アップロード</td></tr>
+    <tr><td>共通</td><td>← 一覧に戻る</td><td>03 録音一覧</td></tr>
+  </table></div>
+
+  <h1 id="s06">✏️ 6. テキスト編集 <span class="badge b-auth">ログイン必須</span></h1>
+  <div class="table-wrap"><table>
+    <tr><th>要素</th><th>遷移先</th><th>備考</th></tr>
+    <tr><td>保存</td><td>05-B（トースト「保存しました」）</td><td>タイトルと <code>transcript_text</code> を更新。タイムスタンプ付きの原文は変えない</td></tr>
+    <tr><td>キャンセル</td><td>05-B</td><td></td></tr>
+    <tr><td>元の文字起こしに戻す</td><td>05-B</td><td>確認ダイアログのあと、チャンクと話者名から全文を作り直す</td></tr>
+  </table></div>
+  <div class="alert alert-warning">完了済みの録音だけ開ける。スマホでは、キーボードでボタンが隠れないよう、保存・キャンセルをヘッダーに置く。</div>
+
+  <h1 id="s07">⚙️ 7. 設定 <span class="badge b-auth">ログイン必須</span></h1>
+  <div class="table-wrap"><table>
+    <tr><th>要素</th><th>遷移先</th><th>備考</th></tr>
+    <tr><td>ユーザー名・メールアドレスを保存</td><td>07（トースト）</td><td>メールは <code>ALLOWED_EMAILS</code> に入っているものだけ</td></tr>
+    <tr><td>パスワードを変更 / 設定</td><td>07（トースト）</td><td>変更は今のパスワードが必要。パスワードがないアカウントは「設定する」</td></tr>
+    <tr><td>Google / LINE を連携</td><td>各サービスの認証 → 07</td><td></td></tr>
+    <tr><td>連携を解除</td><td>M-4</td><td>最後のログイン手段は解除できない（ボタンを無効にし、理由を表示）</td></tr>
+    <tr><td>議事録プロンプトの設定</td><td>08</td><td></td></tr>
+    <tr><td>ログアウト</td><td>01 ログイン</td><td></td></tr>
+  </table></div>
+
+  <h1 id="s08">📝 8・9. 議事録プロンプト <span class="badge b-auth">ログイン必須</span></h1>
+  <div class="table-wrap"><table>
+    <tr><th>要素</th><th>遷移先</th><th>備考</th></tr>
+    <tr><td>+ 新しいプロンプト / 編集</td><td>09</td><td></td></tr>
+    <tr><td>既定にする</td><td>08（トースト）</td><td>既定は1つだけ</td></tr>
+    <tr><td>↑ / ↓</td><td>08</td><td>並び順を変える</td></tr>
+    <tr><td>削除</td><td>M-3</td><td>最後の1つは削除できない</td></tr>
+    <tr><td>09 の保存 / キャンセル</td><td>08</td><td>本文の下に「コピーするときは、この文のあとにタイトル・録音日・全文が続きます」</td></tr>
+  </table></div>
+
+  <h1 id="s10">⚠️ 10・11. エラーページ</h1>
+  <div class="table-wrap"><table>
+    <tr><th>番号</th><th>画面名</th><th>主な遷移先</th><th>備考</th></tr>
+    <tr><td>10</td><td>404 エラー</td><td>03 録音一覧（未ログインなら 01）</td><td>他人のデータの URL もここ</td></tr>
+    <tr><td>11</td><td>500 エラー</td><td>03 録音一覧（未ログインなら 01）</td><td>エラーの詳細は画面に出さない</td></tr>
+  </table></div>
+
+  <h1 id="modals">🔲 モーダル（M-1〜M-4）</h1>
+  <div class="table-wrap"><table>
+    <tr><th>番号</th><th>起動元</th><th>ボタン</th><th>DB 操作</th><th>遷移先</th></tr>
+    <tr><td>M-1 録音削除確認</td><td>03（PC）・05-B・05-C</td><td>削除する</td><td><code>recordings</code> を物理削除（チャンクも）・一時音声も削除</td><td>03（トースト「削除しました」）</td></tr>
+    <tr><td>M-2 話者名の変更</td><td>05-B（話者識別モード）</td><td>保存</td><td><code>speaker_names</code> を更新し、全文に反映</td><td>05-B（トースト「話者名を変更しました」）</td></tr>
+    <tr><td>M-3 プロンプト削除確認</td><td>08</td><td>削除する</td><td><code>prompt_templates</code> を削除（既定なら一番上を既定に）</td><td>08</td></tr>
+    <tr><td>M-4 連携解除確認</td><td>07</td><td>解除する</td><td><code>user_identities</code> を削除</td><td>07</td></tr>
+    <tr><td>共通</td><td>—</td><td>キャンセル</td><td>なし</td><td>元の画面</td></tr>
+  </table></div>
+  <div class="alert alert-warning">HabitFlow は論理削除（<code>deleted_at</code>）でしたが、KoeLog は会議の内容を扱うため、削除したら <strong>DB からも消す</strong> 方針にします。スマホでは、モーダルを画面の下から出るシートにします。</div>
+
+  <h1 id="header">🧭 ヘッダー・ナビゲーション</h1>
+  <div class="table-wrap"><table>
+    <tr><th>状態</th><th>表示</th></tr>
+    <tr><td>未ログイン</td><td>ロゴだけ</td></tr>
+    <tr><td>ログイン済み（PC）</td><td>ロゴ（→ 03）/ 録音一覧 / アップロード / 設定 / ログアウト</td></tr>
+    <tr><td>スマホ（768px 未満）</td><td>ロゴ＋ハンバーガーメニュー（録音一覧 / アップロード / 設定 / ログアウト）</td></tr>
+  </table></div>
+
+  <h1 id="flows">🔄 全フロー一覧（フロー1〜10）</h1>
+
+  <h2>フロー1：最初のアカウント作成〜最初の文字起こし</h2>
+  <div class="flow-diagram">Render に ALLOWED_EMAILS（自分のメール）を設定
+↓
+01. ログイン → アカウントを作成
+02. アカウント作成（許可したメールだけ）
+↓ 作成する（自動ログイン・議事録プロンプト3つを作成）
+03. 録音一覧（Empty State「最初の録音をアップロード」）
+↓
+04. アップロード（VP-20 の MP3 / WAV・タイトル）
+↓ アップロードして文字起こし（送信中は進捗 %）
+05-A. 録音詳細（処理中）
+↓（自動）
+05-B. 録音詳細（完了）</div>
+
+  <h2>フロー2：Google・LINE でログインする</h2>
+  <div class="flow-diagram">[Google]
+01. ログイン → Google でログイン → Google の認証
+  ├─ 連携済み → 03
+  ├─ 未連携・email_verified・許可リストのメール → 同じメールのアカウントに連携（なければ作成）→ 03
+  └─ それ以外 → 01「このアカウントではログインできません」
+
+[LINE]
+07. 設定 → LINE を連携 → LINE の認証 → 07（連携済み）
+以降、01. ログイン → LINE でログイン → 03
+連携していない LINE → 01「設定画面で LINE を連携してから使ってください」</div>
+
+  <h2>フロー3：文字起こしの処理（画面の裏側・通常モード）</h2>
+  <div class="flow-diagram">04. アップロード → 元ファイルを tmp/recordings/{id}/ に保存 → status: uploaded
+↓ TranscribeRecordingJob
+  ffprobe で長さを取得 → 600秒ごとのチャンクを作る → status: splitting
+↓ チャンクごとに TranscribeChunkJob（1つずつ）
+  status: transcribing
+  ├─ MP3 → -c copy で切り出す（再エンコードしない）
+  ├─ WAV → 16kHz・モノラル・32kbps の MP3 に変換
+  ├─ Groq Whisper に送る → text と segments を保存 → チャンクのファイルを削除
+  └─ completed_chunks_count を加算 → 05-A の進捗バーを Turbo Streams で更新
+↓ 全チャンク完了
+  全文を結合して transcript_text に保存 → 元ファイルを削除（audio_purged_at）
+  status: completed → 05-B に自動で切り替わる</div>
+
+  <h2>フロー4：話者識別モード</h2>
+  <div class="flow-diagram">04. アップロード（「話者を分ける」をチェック）→ transcription_mode: speaker
+↓
+1,800秒（30分）ごとのチャンク（engine: gemini）→ 16kHz・モノラル・32kbps に変換して Gemini へ
+  segments に speaker（spk_1 など）を保存
+  ├─ 429 → retry-after だけ待って再実行
+  └─ 1日の無料枠を使い切った → 残りのチャンクを engine: groq に切り替えて続ける（話者なし）
+↓ 完了
+05-B. 「話者1：…」の行で全文を表示（話者ごとに色分け）
+  └─ 話者名を変更 → M-2（話者1 → 山田）→ 全文・タイムスタンプ・コピー・ダウンロードに反映</div>
+
+  <h2>フロー5：無料枠の上限に近いとき（Groq）</h2>
+  <div class="flow-diagram">TranscribeChunkJob の実行前に、Groq の直近1時間・24時間の利用量を計算
+  ├─ 余裕あり → そのまま送る
+  └─ 上限を超える → recordings.resume_at を設定 → wait_until でジョブを予約
+        05-A に「無料枠の上限のため HH:MM ごろに再開します」
+        ↓ resume_at になったら自動で再開
+
+Groq が 429 を返した → retry-after の秒数だけ待って再実行</div>
+
+  <h2>フロー6：失敗・中断</h2>
+  <div class="flow-diagram">ファイルが壊れている / 形式が違う → failed（invalid_audio）
+ffmpeg の変換に失敗              → failed（ffmpeg_failed）
+API の失敗が規定回数を超えた      → failed（api_error）
+Render の再起動などで止まった     → 一覧・詳細を開いたとき、最終更新から30分以上なら failed（interrupted）
+↓
+05-C. 録音詳細（失敗）：理由を日本語で表示・一時音声は削除済み
+  ├─ もう一度アップロードする → 04
+  └─ 削除 → M-1</div>
+
+  <h2>フロー7：議事録を作る（Claude に貼る）</h2>
+  <div class="flow-diagram">05-B. 録音詳細（完了）
+  ├─ 議事録プロンプト付きでコピー（既定 or ▾ で選ぶ）→ Claude に貼るだけ
+  ├─ 全文をコピー → Claude に貼って自分で指示を書く
+  ├─ ダウンロード（.txt / .md / .docx）→ Claude にファイルとして添付する
+  └─ 共有（スマホ）→ LINE やメモアプリに送る</div>
+
+  <h2>フロー8：議事録プロンプトを整える</h2>
+  <div class="flow-diagram">07. 設定 → 議事録プロンプト
+08. 一覧（会議用〔既定〕・講義用・1on1 用）
+  ├─ + 新しいプロンプト / 編集 → 09 → 保存 → 08
+  ├─ 既定にする → 05-B の「議事録プロンプト付きでコピー」で使われる
+  ├─ ↑ / ↓ → 並び順（05-B の ▾ の順番）
+  └─ 削除 → M-3（最後の1つは削除できない）</div>
+
+  <h2>フロー9：探す・直す・消す</h2>
+  <div class="flow-diagram">03. 録音一覧 → 検索（例：「見積もり」）→ 見つかった前後の文を表示 → 05-B
+05-B → 編集 → 06 → 保存 → 05-B
+05-B（または PC の 03）→ 削除 → M-1 → 物理削除 → 03</div>
+
+  <h2>フロー10：ログインしていないとき</h2>
+  <div class="flow-diagram">ブックマークした /recordings/12 を開く（未ログイン）
+↓
+/login?redirect_to=/recordings/12
+↓ ログイン成功
+/recordings/12（自分の録音なら表示・他人の録音なら 404）</div>
+
+  <h1 id="allscreens">📊 全画面一覧</h1>
+  <div class="table-wrap"><table>
+    <tr><th>番号</th><th>画面名</th><th>URL</th><th>ログイン</th><th>特記事項</th></tr>
+    <tr><td>01</td><td>ログイン</td><td><code>/login</code></td><td>不要</td><td>メール＋パスワード・Google・LINE</td></tr>
+    <tr><td>02</td><td>アカウント作成</td><td><code>/signup</code></td><td>不要</td><td>許可したメールだけ</td></tr>
+    <tr><td>03</td><td>録音一覧（ホーム）</td><td><code>/recordings</code></td><td>必要</td><td>検索・Groq の利用量メーター</td></tr>
+    <tr><td>04</td><td>アップロード</td><td><code>/recordings/new</code></td><td>必要</td><td>MP3 / WAV・600MB まで・話者を分ける</td></tr>
+    <tr><td>05-A</td><td>録音詳細（処理中）</td><td><code>/recordings/:id</code></td><td>必要</td><td>進捗バー・無料枠待ち</td></tr>
+    <tr><td>05-B</td><td>録音詳細（完了）</td><td><code>/recordings/:id</code></td><td>必要</td><td>コピー・ダウンロード5形式・共有・話者名</td></tr>
+    <tr><td>05-C</td><td>録音詳細（失敗）</td><td><code>/recordings/:id</code></td><td>必要</td><td>失敗の理由・再アップロード</td></tr>
+    <tr><td>06</td><td>テキスト編集</td><td><code>/recordings/:id/edit</code></td><td>必要</td><td>完了済みのみ</td></tr>
+    <tr><td>07</td><td>設定</td><td><code>/settings</code></td><td>必要</td><td>アカウント・パスワード・連携</td></tr>
+    <tr><td>08</td><td>議事録プロンプト一覧</td><td><code>/prompt_templates</code></td><td>必要</td><td>既定・並び替え</td></tr>
+    <tr><td>09</td><td>プロンプトの作成・編集</td><td><code>/prompt_templates/new</code> ほか</td><td>必要</td><td></td></tr>
+    <tr><td>10</td><td>404 エラー</td><td>—</td><td>—</td><td></td></tr>
+    <tr><td>11</td><td>500 エラー</td><td>—</td><td>—</td><td></td></tr>
+    <tr><td>M-1〜M-4</td><td>モーダル</td><td>—</td><td>必要</td><td>録音削除・話者名・プロンプト削除・連携解除</td></tr>
+  </table></div>
+
+  <h1 id="notmake">🚫 作らない画面</h1>
+  <div class="table-wrap"><table>
+    <tr><th>画面</th><th>理由</th></tr>
+    <tr><td>ランディングページ・利用規約・プライバシーポリシー</td><td>自分用で、許可したアカウントしか使えないため</td></tr>
+    <tr><td>パスワード再設定</td><td>Google・LINE でもログインできれば困らないため</td></tr>
+    <tr><td>退会</td><td>自分用のため。録音は1件ずつ削除できる</td></tr>
+    <tr><td>録音画面</td><td>録音はボイスレコーダーで行うため</td></tr>
+  </table></div>
+
+  <div class="footer">
+    <p><strong style="color:#1e293b;">KoeLog 画面遷移図</strong></p>
+    <p>11画面（05 は3状態）＋ モーダル4種 ｜ フロー1〜10 ｜ 自分用・全機能</p>
+  </div>
+
+<script id="src-flow" type="text/plain">
+flowchart TD
+    LOGIN["01 ログイン<br>/login"]
+    SIGNUP["02 アカウント作成<br>/signup"]
+    OAUTH[/"Google / LINE の認証"/]
+    INDEX["03 録音一覧<br>/recordings"]
+    NEW["04 アップロード<br>/recordings/new"]
+    SHOW_P["05-A 詳細（処理中）"]
+    SHOW_C["05-B 詳細（完了）"]
+    SHOW_F["05-C 詳細（失敗）"]
+    EDIT["06 テキスト編集"]
+    SETTINGS["07 設定"]
+    PROMPTS["08 議事録プロンプト一覧"]
+    PROMPT_FORM["09 プロンプトの作成・編集"]
+    M1{{"M-1 録音削除確認"}}
+    M2{{"M-2 話者名の変更"}}
+    M3{{"M-3 プロンプト削除確認"}}
+    M4{{"M-4 連携解除確認"}}
+    OUT[/"コピー・ダウンロード・共有"/]
+    LOGIN -->|Google / LINE| OAUTH
+    OAUTH -->|許可されたアカウント| INDEX
+    OAUTH -->|許可されていない| LOGIN
+    LOGIN -->|ログイン成功| INDEX
+    LOGIN <-->|リンク| SIGNUP
+    SIGNUP -->|作成成功| INDEX
+    INDEX -->|+ アップロード| NEW
+    INDEX -->|録音カード| SHOW_P
+    INDEX -->|録音カード| SHOW_C
+    INDEX -->|録音カード| SHOW_F
+    INDEX -->|削除（PC）| M1
+    INDEX -->|メニュー| SETTINGS
+    NEW -->|送信成功| SHOW_P
+    NEW -->|キャンセル| INDEX
+    SHOW_P -->|全チャンク完了（自動）| SHOW_C
+    SHOW_P -->|失敗（自動）| SHOW_F
+    SHOW_C -->|編集| EDIT
+    SHOW_C -->|話者名を変更| M2
+    SHOW_C --> OUT
+    SHOW_C -->|削除| M1
+    SHOW_F -->|もう一度アップロードする| NEW
+    SHOW_F -->|削除| M1
+    EDIT -->|保存 / キャンセル| SHOW_C
+    M1 -->|削除する| INDEX
+    M2 -->|保存| SHOW_C
+    SETTINGS -->|議事録プロンプト| PROMPTS
+    SETTINGS -->|連携| OAUTH
+    SETTINGS -->|連携を解除| M4
+    M4 -->|解除する| SETTINGS
+    PROMPTS -->|新規作成 / 編集| PROMPT_FORM
+    PROMPT_FORM -->|保存 / キャンセル| PROMPTS
+    PROMPTS -->|削除| M3
+    M3 -->|削除する| PROMPTS
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+{
+  const box = document.getElementById('map-box');
+  const fail = (msg) => { box.innerHTML = ''; const p = document.createElement('p'); p.className = 'status'; p.textContent = msg; box.appendChild(p); };
+  if (typeof mermaid === 'undefined') {
+    fail('全体図のライブラリを読み込めませんでした。下の各画面の表と「フロー1〜10」をご覧ください。');
+  } else {
+    mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables: { primaryColor: '#f0fdfa', primaryBorderColor: '#0f766e', primaryTextColor: '#134e4a', lineColor: '#64748b', fontSize: '14px' }, flowchart: { htmlLabels: true, curve: 'basis' } });
+    mermaid.render('flow-svg', document.getElementById('src-flow').textContent)
+      .then(({ svg }) => { box.innerHTML = svg; })
+      .catch((e) => fail('全体図を描けませんでした：' + (e && e.message ? e.message : e)));
+  }
+}
+</script>
+</body>
+</html>

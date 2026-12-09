@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KoeLog ER図</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; background: #f1f5f4; padding: 32px; color: #1e293b; }
+    .container { max-width: 1400px; margin: 0 auto; background: #fff; padding: 36px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    h1 { text-align: center; color: #0f766e; font-size: 28px; border-bottom: 3px solid #0f766e; padding-bottom: 14px; }
+    .version-note { text-align: center; color: #64748b; font-size: 13px; margin: 8px 0 28px; }
+    .summary { margin-bottom: 20px; padding: 16px 20px; background: #f0fdfa; border-radius: 8px; border-left: 5px solid #0f766e; }
+    .summary h3 { color: #0f766e; font-size: 14px; margin-bottom: 8px; }
+    .summary ul { padding-left: 20px; }
+    .summary li { font-size: 13px; color: #334155; margin-bottom: 5px; line-height: 1.7; }
+    .legend { margin-bottom: 26px; padding: 14px 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 12px; }
+    .legend b { color: #334155; }
+    .legend-item { display: flex; align-items: center; gap: 6px; color: #475569; }
+    .legend-box { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+
+    /* 関係図 */
+    .rel-map { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 10px; margin: 10px 0 34px; padding: 24px; background: #f8fafc; border-radius: 10px; border: 1px dashed #cbd5e1; }
+    .rel-box { background: #fff; border: 2px solid #0f766e; border-radius: 8px; padding: 12px; text-align: center; font-weight: 700; font-family: "SFMono-Regular", Consolas, monospace; font-size: 14px; }
+    .rel-box small { display: block; font-family: inherit; font-weight: 400; font-size: 11px; color: #64748b; margin-top: 4px; }
+    .rel-box.sub { border-color: #6366f1; }
+    .rel-arrow { text-align: center; font-size: 12px; color: #475569; font-weight: 700; white-space: nowrap; }
+    .rel-arrow span { display: block; font-size: 22px; color: #0f766e; line-height: 1; }
+    .rel-col { display: flex; flex-direction: column; gap: 14px; }
+    @media (max-width: 900px) { .rel-map { grid-template-columns: 1fr; } .rel-arrow span { transform: rotate(90deg); } }
+
+    .section-title { font-size: 20px; color: #0f766e; margin: 36px 0 16px; padding-bottom: 8px; border-bottom: 2px solid #0f766e; }
+    .er-diagram { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 26px; }
+    @media (max-width: 520px) { body { padding: 12px; } .container { padding: 18px; } .er-diagram { grid-template-columns: 1fr; } }
+    .table { border: 2px solid #0f766e; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.06); background: #fff; }
+    .table-header { background: #0f766e; color: #fff; padding: 11px 14px; font-weight: 700; font-size: 16px; font-family: "SFMono-Regular", Consolas, monospace; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .table-header .jp { font-family: -apple-system, sans-serif; font-size: 12px; font-weight: 400; opacity: .9; }
+    .table.auth { border-color: #6366f1; } .table.auth .table-header { background: #6366f1; }
+    .table.future { border: 2px dashed #94a3b8; } .table.future .table-header { background: #64748b; }
+    .tag { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 700; white-space: nowrap; }
+    .tag-mvp { background: #ccfbf1; color: #115e59; }
+    .tag-ready { background: #e0e7ff; color: #3730a3; }
+    .tag-future { background: #f1f5f9; color: #475569; }
+    .tag-new { background: #fef3c7; color: #92400e; font-size: 9px; padding: 1px 6px; border-radius: 3px; font-weight: 700; margin-left: 4px; font-family: -apple-system, sans-serif; }
+    .field { padding: 7px 14px; border-bottom: 1px solid #f1f5f9; font-size: 12px; display: grid; grid-template-columns: 190px 110px 1fr; gap: 8px; align-items: start; }
+    .field:nth-child(even) { background: #fcfdfd; }
+    .field-name { font-weight: 700; color: #1e293b; font-family: "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; }
+    .field-type { color: #475569; font-size: 11px; background: #eef2f6; padding: 1px 6px; border-radius: 3px; justify-self: start; font-family: "SFMono-Regular", Consolas, monospace; }
+    .field-desc { color: #64748b; font-size: 11.5px; line-height: 1.55; }
+    .nn { color: #b91c1c; font-weight: 700; font-size: 10px; margin-left: 4px; }
+    .null { color: #0369a1; font-weight: 700; font-size: 10px; margin-left: 4px; }
+    .pk { color: #dc2626; font-weight: 800; font-size: 9px; margin-left: 4px; }
+    .fk { color: #16a34a; font-weight: 800; font-size: 9px; margin-left: 4px; }
+    .uk { color: #7c3aed; font-weight: 800; font-size: 9px; margin-left: 4px; }
+    @media (max-width: 520px) { .field { grid-template-columns: 1fr; gap: 2px; } }
+    .group-note { font-size: 11px; padding: 4px 14px; color: #0f766e; background: #f0fdfa; border-bottom: 1px solid #ccfbf1; font-weight: 700; }
+    .index-note { font-size: 11px; color: #166534; background: #dcfce7; padding: 4px 12px; border-bottom: 1px solid #bbf7d0; font-family: "SFMono-Regular", Consolas, monospace; }
+    .constraint-note { font-size: 11px; color: #7f1d1d; background: #fee2e2; padding: 4px 12px; border-bottom: 1px solid #fecaca; font-family: "SFMono-Regular", Consolas, monospace; }
+    .point-note { font-size: 11px; color: #92400e; background: #fffbeb; padding: 6px 12px; line-height: 1.6; }
+
+    .enum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; margin-top: 10px; }
+    .enum { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+    .enum h4 { background: #f1f5f9; padding: 8px 12px; font-size: 13px; font-family: "SFMono-Regular", Consolas, monospace; }
+    .enum-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px; font-size: 12px; }
+    .st { padding: 3px 9px; border-radius: 12px; font-weight: 700; font-size: 11px; white-space: nowrap; }
+    .st-gray { background: #e2e8f0; color: #334155; } .st-amber { background: #fef3c7; color: #92400e; } .st-blue { background: #dbeafe; color: #1e40af; } .st-green { background: #dcfce7; color: #166534; } .st-red { background: #fee2e2; color: #991b1b; }
+    .enum-flow .ar { color: #94a3b8; }
+    .enum p { font-size: 11.5px; color: #64748b; padding: 0 12px 12px; line-height: 1.6; }
+
+    .relationships, .index-section, .design-points { margin-top: 34px; padding: 22px 24px; border-radius: 8px; }
+    .relationships { background: #f8fafc; border-left: 5px solid #0f766e; }
+    .relationships h2, .index-section h3, .design-points h3 { font-size: 16px; margin-bottom: 14px; }
+    .relationships h2 { color: #0f766e; }
+    .rel-grid, .index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 8px; }
+    .relationship-item { padding: 9px 14px; background: #fff; border-radius: 6px; border-left: 3px solid #16a34a; font-size: 12px; line-height: 1.6; }
+    .relationship-item code, .index-item code, .design-points code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+    .index-section { background: #f0fdf4; border-left: 5px solid #16a34a; }
+    .index-section h3 { color: #166534; }
+    .index-item { padding: 9px 14px; background: #fff; border-radius: 6px; border-left: 3px solid #16a34a; font-size: 12px; font-family: "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; }
+    .index-desc { font-size: 11px; color: #64748b; margin-top: 3px; font-family: -apple-system, sans-serif; }
+    .design-points { background: #eff6ff; border-left: 5px solid #2563eb; }
+    .design-points h3 { color: #1e40af; }
+    .design-points ul { padding-left: 20px; }
+    .design-points li { font-size: 12.5px; color: #334155; margin-bottom: 7px; line-height: 1.75; }
+    .footer { margin-top: 24px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.8; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>🎙️ KoeLog ER図</h1>
+  <p class="version-note">docs/er_diagram.md と同じ内容を、HabitFlow と同じ形式で見られるようにしたものです ｜ 2026年12月 更新（自分用・全機能）</p>
+
+  <div class="summary">
+    <h3>📝 この ER 図のポイント</h3>
+    <ul>
+      <li>作るテーブルは <strong>5つ</strong>（GoodJob・solid_cable が自動で作るテーブルは除く）。自分用なので MVP と本リリースに分けず、全機能を1つの設計にしている。</li>
+      <li>使えるのは、環境変数 <code>ALLOWED_EMAILS</code> に書いたメールと、それに連携した Google・LINE だけ。利用規約を置かないので <code>terms_agreed_at</code> は作らない。</li>
+      <li><strong>音声ファイルは DB にも永続ストレージにも保存しない。</strong> 保存するのは文字起こしのテキストだけ（1時間の録音で約100〜200KB）。</li>
+      <li>話者識別（<code>transcription_mode</code>・<code>speaker_names</code>・<code>engine</code>）と全文検索（<code>pg_trgm</code>）に使う列・インデックスも、録音のテーブルを作るときに一緒に作る。</li>
+      <li>削除は <strong>物理削除</strong>。会議の内容という個人情報を扱うため、利用者が削除したら DB からも消す（HabitFlow の論理削除とは違う方針）。</li>
+    </ul>
+  </div>
+
+  <div class="legend">
+    <b>📌 凡例：</b>
+    <div class="legend-item"><span class="legend-box" style="background:#0f766e;"></span>録音・文字起こし</div>
+    <div class="legend-item"><span class="legend-box" style="background:#6366f1;"></span>ログイン・設定</div>
+    <div class="legend-item"><span class="tag tag-new">話者識別・検索</span>話者識別・検索のための列</div>
+    <div class="legend-item"><span class="pk">PK</span>主キー <span class="fk">FK</span>外部キー <span class="uk">UK</span>一意</div>
+    <div class="legend-item"><span class="nn">NOT NULL</span><span class="null">NULL可</span></div>
+  </div>
+
+  <!-- 関係図 -->
+  <div class="rel-map" aria-label="テーブルの関係">
+    <div class="rel-box">users<small>利用者</small></div>
+    <div class="rel-arrow"><span>⟶</span>1 : 多</div>
+    <div class="rel-col">
+      <div class="rel-box">recordings<small>録音（1ファイル＝1件）</small></div>
+      <div class="rel-box sub">user_identities<small>Google・LINE の連携（users 1 : 多）</small></div>
+      <div class="rel-box sub">prompt_templates<small>議事録プロンプト（users 1 : 多）</small></div>
+    </div>
+    <div class="rel-arrow"><span>⟶</span>1 : 多</div>
+    <div class="rel-box">transcription_chunks<small>10分ごとの分割</small></div>
+  </div>
+
+  <!-- ① 認証 -->
+  <div class="section-title">🔑 利用者・ログイン・設定</div>
+  <div class="er-diagram">
+
+    <div class="table auth">
+      <div class="table-header"><span>users <span class="jp">利用者</span></span><span class="tag tag-ready">#5</span></div>
+      <div>
+        <div class="field"><span class="field-name">id<span class="pk">PK</span></span><span class="field-type">bigint</span><span class="field-desc">主キー</span></div>
+        <div class="field"><span class="field-name">name<span class="nn">NOT NULL</span></span><span class="field-type">string(50)</span><span class="field-desc">ユーザー名（50文字まで）</span></div>
+        <div class="field"><span class="field-name">email<span class="uk">UK</span><span class="null">NULL可</span></span><span class="field-type">string(255)</span><span class="field-desc">ログイン ID。保存前に小文字にする。<code>ALLOWED_EMAILS</code> に入っているメールだけ。LINE だけで使う人は NULL になりうる</span></div>
+        <div class="field"><span class="field-name">password_digest<span class="null">NULL可</span></span><span class="field-type">string</span><span class="field-desc"><code>has_secure_password</code>（bcrypt）。Google だけで作った人は NULL</span></div>
+        <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
+        <div class="constraint-note">※ UNIQUE (email) WHERE email IS NOT NULL（部分ユニークインデックス）</div>
+        <div class="point-note">バリデーション：name 必須・50文字以内 ／ email は形式・一意（大文字小文字を区別しない）・許可リストに入っていること ／ password 8文字以上（作成時と変更時のみ）。<code>has_secure_password validations: false</code> にして必要な検証を自分で書く。</div>
+      </div>
+    </div>
+
+    <div class="table auth">
+      <div class="table-header"><span>user_identities <span class="jp">外部ログインの紐付け</span></span><span class="tag tag-ready">#5</span></div>
+      <div>
+        <div class="field"><span class="field-name">id<span class="pk">PK</span></span><span class="field-type">bigint</span><span class="field-desc">主キー</span></div>
+        <div class="field"><span class="field-name">user_id<span class="fk">FK</span><span class="nn">NOT NULL</span></span><span class="field-type">bigint</span><span class="field-desc">users.id（ON DELETE CASCADE）</span></div>
+        <div class="field"><span class="field-name">provider<span class="nn">NOT NULL</span></span><span class="field-type">string(30)</span><span class="field-desc"><code>google_oauth2</code> / <code>line_v2_1</code>（omniauth のストラテジー名）</span></div>
+        <div class="field"><span class="field-name">uid<span class="nn">NOT NULL</span></span><span class="field-type">string(255)</span><span class="field-desc">各サービスの利用者 ID</span></div>
+        <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
+        <div class="constraint-note">※ UNIQUE (provider, uid)</div>
+        <div class="constraint-note">※ UNIQUE (user_id, provider) — 1人につき各サービス1つまで</div>
+        <div class="point-note">HabitFlow は users.provider / users.uid の列で持っていたため、1人が Google と LINE の両方を紐付けられなかった。別テーブルにして、1つのアカウントにメール・Google・LINE をすべて紐付けられるようにする。<b>Google</b>：連携済み、または <code>email_verified</code> が true で許可リストのメールなら、同じメールのアカウントに連携してログイン（なければ作成）。<b>LINE</b>：設定画面で連携済みのときだけログイン。新しいアカウントは作らず、自動で統合もしない。<b>最後のログイン手段は解除できない。</b></div>
+      </div>
+    </div>
+
+    <div class="table auth">
+      <div class="table-header"><span>prompt_templates <span class="jp">議事録プロンプト</span></span><span class="tag tag-ready">#35</span></div>
+      <div>
+        <div class="field"><span class="field-name">id<span class="pk">PK</span></span><span class="field-type">bigint</span><span class="field-desc">主キー</span></div>
+        <div class="field"><span class="field-name">user_id<span class="fk">FK</span><span class="nn">NOT NULL</span></span><span class="field-type">bigint</span><span class="field-desc">users.id（ON DELETE CASCADE）</span></div>
+        <div class="field"><span class="field-name">name<span class="nn">NOT NULL</span></span><span class="field-type">string(50)</span><span class="field-desc">例：「会議用」「講義用」「1on1 用」</span></div>
+        <div class="field"><span class="field-name">body<span class="nn">NOT NULL</span></span><span class="field-type">text</span><span class="field-desc">プロンプト本文（4,000文字まで）。コピー時はこのあとにタイトル・録音日・長さ・全文が続く</span></div>
+        <div class="field"><span class="field-name">position<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">並び順。デフォルト 0</span></div>
+        <div class="field"><span class="field-name">is_default<span class="nn">NOT NULL</span></span><span class="field-type">boolean</span><span class="field-desc">コピーで使う既定のテンプレート。デフォルト false</span></div>
+        <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
+        <div class="index-note">※ INDEX (user_id, position)</div>
+        <div class="constraint-note">※ UNIQUE (user_id) WHERE is_default — 既定は1人1つ</div>
+        <div class="point-note">アカウント作成時に3つ（会議用〔既定〕・講義用・1on1 用）を作る。既定を変えるときは、トランザクションの中で古い既定を外してから付ける。最後の1つは削除させない。</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ② 録音 -->
+  <div class="section-title">🎧 録音・文字起こし</div>
+  <div class="er-diagram">
+
+    <div class="table">
+      <div class="table-header"><span>recordings <span class="jp">録音</span></span><span class="tag tag-mvp">#11</span></div>
+      <div>
+        <div class="field"><span class="field-name">id<span class="pk">PK</span></span><span class="field-type">bigint</span><span class="field-desc">主キー</span></div>
+        <div class="field"><span class="field-name">user_id<span class="fk">FK</span><span class="nn">NOT NULL</span></span><span class="field-type">bigint</span><span class="field-desc">users.id（ON DELETE CASCADE）</span></div>
+        <div class="field"><span class="field-name">title<span class="nn">NOT NULL</span></span><span class="field-type">string(100)</span><span class="field-desc">例：「12/8 定例会議」。未入力ならファイル名を初期値にする</span></div>
+        <div class="field"><span class="field-name">recorded_on<span class="null">NULL可</span></span><span class="field-type">date</span><span class="field-desc">録音日（任意）</span></div>
+        <div class="group-note">— アップロードされたファイルの情報 —</div>
+        <div class="field"><span class="field-name">original_filename<span class="nn">NOT NULL</span></span><span class="field-type">string(255)</span><span class="field-desc">VP-20 のファイル名（例：<code>251208_0012.MP3</code>）。表示だけに使い、保存先のパスには使わない</span></div>
+        <div class="field"><span class="field-name">content_type<span class="nn">NOT NULL</span></span><span class="field-type">string(100)</span><span class="field-desc">ファイルの中身から判定した形式（<code>audio/mpeg</code> / <code>audio/wav</code>）</span></div>
+        <div class="field"><span class="field-name">byte_size<span class="nn">NOT NULL</span></span><span class="field-type">bigint</span><span class="field-desc">元ファイルのサイズ（600MB まで）</span></div>
+        <div class="field"><span class="field-name">duration_seconds<span class="null">NULL可</span></span><span class="field-type">decimal(10,2)</span><span class="field-desc">録音の長さ。ffprobe で取得後に保存</span></div>
+        <div class="group-note">— 処理の状態 —</div>
+        <div class="field"><span class="field-name">transcription_mode<span class="nn">NOT NULL</span><span class="tag-new">話者識別</span></span><span class="field-type">integer</span><span class="field-desc">enum：standard(0)：通常（Groq）/ speaker(1)：話者識別（Gemini）。デフォルト 0</span></div>
+        <div class="field"><span class="field-name">status<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">enum（下の「status の値」参照）。デフォルト 0</span></div>
+        <div class="field"><span class="field-name">chunks_count<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">分割数。デフォルト 0</span></div>
+        <div class="field"><span class="field-name">completed_chunks_count<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">完了したチャンク数。デフォルト 0。<code>update_all</code> の DB 側計算で加算</span></div>
+        <div class="field"><span class="field-name">error_code<span class="null">NULL可</span></span><span class="field-type">string(50)</span><span class="field-desc"><code>invalid_audio</code> / <code>ffmpeg_failed</code> / <code>api_error</code> / <code>interrupted</code> など。画面では日本語に変換して表示</span></div>
+        <div class="field"><span class="field-name">resume_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">無料枠の上限で待っているときの再開予定時刻</span></div>
+        <div class="field"><span class="field-name">processing_started_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">処理開始日時</span></div>
+        <div class="field"><span class="field-name">completed_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">完了日時</span></div>
+        <div class="field"><span class="field-name">audio_purged_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">一時音声ファイルを削除した日時</span></div>
+        <div class="group-note">— 文字起こしの結果 —</div>
+        <div class="field"><span class="field-name">transcript_text<span class="null">NULL可</span></span><span class="field-type">text</span><span class="field-desc">全文。完了時に各チャンクを結合して作り、利用者が編集できる。話者識別モードでは「話者1：…」の行になる</span></div>
+        <div class="field"><span class="field-name">transcript_edited_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">利用者が最後に編集した日時</span></div>
+        <div class="field"><span class="field-name">speaker_names<span class="nn">NOT NULL</span><span class="tag-new">話者識別</span></span><span class="field-type">jsonb</span><span class="field-desc">デフォルト <code>{}</code>。<code>{"spk_1": "山田", "spk_2": "田中"}</code> のように話者名を付け替える</span></div>
+        <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
+        <div class="index-note">※ INDEX (user_id, created_at) — 一覧（新しい順）</div>
+        <div class="index-note">※ INDEX (status, updated_at) — 止まった処理の検出</div>
+        <div class="index-note">※ GIN (title gin_trgm_ops) / GIN (transcript_text gin_trgm_ops) — 全文検索</div>
+      </div>
+    </div>
+
+    <div class="table">
+      <div class="table-header"><span>transcription_chunks <span class="jp">文字起こしチャンク</span></span><span class="tag tag-mvp">#12</span></div>
+      <div>
+        <div class="field"><span class="field-name">id<span class="pk">PK</span></span><span class="field-type">bigint</span><span class="field-desc">主キー</span></div>
+        <div class="field"><span class="field-name">recording_id<span class="fk">FK</span><span class="nn">NOT NULL</span></span><span class="field-type">bigint</span><span class="field-desc">recordings.id（ON DELETE CASCADE）。単独インデックスは作らない（<code>index: false</code>）</span></div>
+        <div class="field"><span class="field-name">position<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">何番目のチャンクか（0始まり）</span></div>
+        <div class="field"><span class="field-name">start_seconds<span class="nn">NOT NULL</span></span><span class="field-type">decimal(10,2)</span><span class="field-desc">録音全体の中での開始位置（秒）</span></div>
+        <div class="field"><span class="field-name">duration_seconds<span class="nn">NOT NULL</span></span><span class="field-type">decimal(10,2)</span><span class="field-desc">チャンクの長さ（通常モード最大600秒・話者識別モード最大1,800秒）。Groq の利用量の計算にも使う</span></div>
+        <div class="field"><span class="field-name">engine<span class="nn">NOT NULL</span><span class="tag-new">話者識別</span></span><span class="field-type">integer</span><span class="field-desc">enum：groq(0) / gemini(1)。デフォルト 0。Gemini の無料枠が切れたら残りを groq に切り替える</span></div>
+        <div class="group-note">— 処理の状態 —</div>
+        <div class="field"><span class="field-name">status<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">enum（下の「status の値」参照）。デフォルト 0</span></div>
+        <div class="field"><span class="field-name">attempts<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">API 呼び出しの試行回数。デフォルト 0</span></div>
+        <div class="field"><span class="field-name">error_code<span class="null">NULL可</span></span><span class="field-type">string(50)</span><span class="field-desc">失敗の種類</span></div>
+        <div class="field"><span class="field-name">transcribed_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">API で文字起こしした日時（利用量の計算に使う）</span></div>
+        <div class="group-note">— 文字起こしの結果 —</div>
+        <div class="field"><span class="field-name">text<span class="null">NULL可</span></span><span class="field-type">text</span><span class="field-desc">このチャンクの文字起こし</span></div>
+        <div class="field"><span class="field-name">segments<span class="nn">NOT NULL</span></span><span class="field-type">jsonb</span><span class="field-desc">デフォルト <code>[]</code>。<code>[{ "start": 612.4, "end": 616.0, "text": "…", "speaker": "spk_1" }]</code>。start / end は <strong>録音全体での秒数</strong>。<code>speaker</code> は話者識別モードだけ</span></div>
+        <div class="field"><span class="field-name">asr_model<span class="null">NULL可</span></span><span class="field-type">string(50)</span><span class="field-desc">実際に使ったモデル（例：<code>whisper-large-v3</code>）。<code>model_name</code> は予約語のため使わない</span></div>
+        <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
+        <div class="constraint-note">※ UNIQUE (recording_id, position)</div>
+        <div class="index-note">※ INDEX (engine, transcribed_at) — Groq の直近1時間・24時間の利用量の集計</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- status -->
+  <div class="section-title">🔄 status の値</div>
+  <div class="enum-grid">
+    <div class="enum">
+      <h4>recordings.status</h4>
+      <div class="enum-flow">
+        <span class="st st-gray">uploaded (0)</span><span class="ar">→</span>
+        <span class="st st-amber">splitting (1)</span><span class="ar">→</span>
+        <span class="st st-blue">transcribing (2)</span><span class="ar">→</span>
+        <span class="st st-green">completed (3)</span>
+        <span class="ar">／</span><span class="st st-red">failed (4)</span>
+      </div>
+      <p>画面の表示：待機中 → 音声を変換しています → 文字起こし中（n / m） → 完了 ／ 失敗。最終更新から30分以上たった処理中の録音は、一覧・詳細を開いたときに failed（<code>interrupted</code>）にする。</p>
+    </div>
+    <div class="enum">
+      <h4>transcription_chunks.status</h4>
+      <div class="enum-flow">
+        <span class="st st-gray">pending (0)</span><span class="ar">→</span>
+        <span class="st st-blue">processing (1)</span><span class="ar">→</span>
+        <span class="st st-green">completed (2)</span>
+        <span class="ar">／</span><span class="st st-red">failed (3)</span>
+      </div>
+      <p>チャンクごとに API を呼ぶ。429 は <code>retry-after</code> に従い、Groq の無料枠の上限が近いときは <code>recordings.resume_at</code> まで待ってから再開する。</p>
+    </div>
+  </div>
+
+  <!-- リレーション -->
+  <div class="relationships">
+    <h2>🔗 リレーションと削除の扱い</h2>
+    <div class="rel-grid">
+      <div class="relationship-item"><strong>User</strong> <code>has_many :user_identities, dependent: :delete_all</code></div>
+      <div class="relationship-item"><strong>User</strong> <code>has_many :recordings, dependent: :destroy</code></div>
+      <div class="relationship-item"><strong>User</strong> <code>has_many :prompt_templates, -&gt; { order(:position) }, dependent: :delete_all</code></div>
+      <div class="relationship-item"><strong>PromptTemplate</strong> <code>belongs_to :user</code></div>
+      <div class="relationship-item"><strong>UserIdentity</strong> <code>belongs_to :user</code></div>
+      <div class="relationship-item"><strong>Recording</strong> <code>belongs_to :user</code> ／ <code>after_destroy_commit :purge_tmp_audio</code></div>
+      <div class="relationship-item"><strong>Recording</strong> <code>has_many :transcription_chunks, -&gt; { order(:position) }, dependent: :delete_all</code></div>
+      <div class="relationship-item"><strong>TranscriptionChunk</strong> <code>belongs_to :recording</code></div>
+    </div>
+  </div>
+
+  <!-- インデックス -->
+  <div class="index-section">
+    <h3>📊 インデックス・制約（全量）</h3>
+    <div class="index-grid">
+      <div class="index-item">UNIQUE (email) WHERE email IS NOT NULL on users<div class="index-desc">メールで登録した人だけ一意にする</div></div>
+      <div class="index-item">UNIQUE (provider, uid) on user_identities<div class="index-desc">同じ Google / LINE アカウントを2人に紐付けない</div></div>
+      <div class="index-item">UNIQUE (user_id, provider) on user_identities<div class="index-desc">1人につき各サービス1つまで</div></div>
+      <div class="index-item">INDEX (user_id, created_at) on recordings<div class="index-desc">録音一覧（新しい順）</div></div>
+      <div class="index-item">INDEX (status, updated_at) on recordings<div class="index-desc">止まった処理（30分以上更新なし）の検出</div></div>
+      <div class="index-item">GIN (title gin_trgm_ops) on recordings<div class="index-desc">全文検索（タイトル）。日本語は単語の区切りがないため pg_trgm を使う</div></div>
+      <div class="index-item">GIN (transcript_text gin_trgm_ops) on recordings<div class="index-desc">全文検索（本文）。2文字以下の語はインデックスなしで探す</div></div>
+      <div class="index-item">INDEX (user_id, position) on prompt_templates<div class="index-desc">テンプレートの並び順</div></div>
+      <div class="index-item">UNIQUE (user_id) WHERE is_default on prompt_templates<div class="index-desc">既定のテンプレートは1人1つ</div></div>
+      <div class="index-item">UNIQUE (recording_id, position) on transcription_chunks<div class="index-desc">同じ位置のチャンクを2つ作らない（先頭列が recording_id なので単独インデックスは不要）</div></div>
+      <div class="index-item">INDEX (engine, transcribed_at) on transcription_chunks<div class="index-desc">Groq のチャンクだけを SUM(duration_seconds) して、直近1時間・24時間の利用量を計算</div></div>
+    </div>
+  </div>
+
+  <!-- 設計のポイント -->
+  <div class="design-points">
+    <h3>💡 設計のポイント（HabitFlow の教訓を反映）</h3>
+    <ul>
+      <li><strong>音声は一時保存だけ。</strong> <code>tmp/recordings/{id}/</code> に置き、完了・失敗・削除のいずれでも消す（<code>audio_purged_at</code> に記録）。ディスクに置くのは元ファイルと処理中のチャンク1つだけ。</li>
+      <li><strong>API のエラー本文やファイルの中身は保存しない。</strong> <code>error_code</code> だけを保存し、画面の文言は <code>error_code</code> から作る（technical-notes 77・220）。</li>
+      <li><strong>API 利用量の専用テーブルは作らない。</strong> <code>SUM(duration_seconds) WHERE transcribed_at &gt;= 24時間前</code> で計算するので、日付が変わったときにリセットする cron が要らない（Render 無料プランではスリープ中に cron が動かない。technical-notes 176）。</li>
+      <li><strong>segments は jsonb にまとめる。</strong> 2時間の録音で約1,000件になる発言を別テーブルにしても行数が増えるだけで、検索の予定もない。<code>default: [], null: false</code> を必ず付ける（technical-notes 151）。</li>
+      <li><strong>engine をチャンクごとに持つ。</strong> 話者識別モードの途中で Gemini の無料枠を使い切ったら、残りのチャンクを Groq に切り替えて続ける（録音を失敗にしない）。Groq の利用量の計算からも Gemini のチャンクを外せる。</li>
+      <li><strong>話者名の変更。</strong> 全文を編集していなければ segments から作り直す。編集済みなら、行頭の「話者1：」だけを新しい名前に置き換える。</li>
+      <li><strong>列名に <code>model_name</code> を使わない。</strong> ActiveRecord の予約語のため <code>asr_model</code> にする（technical-notes 45）。</li>
+      <li><strong>ジョブの引数は ID だけ。</strong> <code>perform</code> の中で <code>find</code> し、削除済みなら <code>discard_on ActiveRecord::RecordNotFound</code> で静かに終わる。</li>
+      <li>生成後に <code>test/fixtures/*.yml</code> の <code>one: {}</code> を確認し、使わないなら <code>git rm</code> する（NOT NULL 違反の予防）。</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    <p>KoeLog ER図</p>
+    <p>テーブル数: 5 ｜ インデックス・制約: 11件 ｜ 自分用・全機能を1つの設計</p>
+  </div>
+
+</div>
+</body>
+</html>
