@@ -1,0 +1,48 @@
+version: 2
+updates:
+  # gem
+  - package-ecosystem: bundler
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    # マイナー・パッチは1つの PR にまとめる（メジャー更新は影響が大きいので、1つずつ別の PR にする）
+    groups:
+      bundler-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Dockerfile / Dockerfile.dev の Ruby イメージ
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      docker-minor-and-patch:
+        update-types: [minor, patch]
+    # Ruby 3.4 → 4.0 のようなメジャー更新は、計画を立ててから手で行う
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # docker-compose.yml の PostgreSQL イメージ
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      compose-minor-and-patch:
+        update-types: [minor, patch]
+    # PostgreSQL 16 → 17 のようなメジャー更新は、Neon の版に合わせて手で行う
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # GitHub Actions
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
