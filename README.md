@@ -455,7 +455,7 @@ Ruby の版は次の4か所に書いてある。4か所を必ず同じ版にそ�
 | `Dockerfile.dev` | `FROM ruby:3.4.13-slim-trixie` | 開発環境 |
 | `Dockerfile` | `ARG RUBY_VERSION=3.4.13` | 本番（Render） |
 | `.ruby-version` | `ruby-3.4.13` | CI（`ruby/setup-ruby` がこのファイルを読む） |
-| `README.md` | 「使用技術スタック」の `Ruby 3.4.13` | 説明 |
+| `README.md` | 「使用技術スタック」の `Ruby 3.4.13` と、この表の版 | 説明 |
 
 - Dependabot は `Dockerfile.dev` の版だけを見て PR を作る。本番の `Dockerfile` は `ARG RUBY_VERSION` の変数を使うため、Dependabot は読まない（Dependabot のログで確認済み）
 - そのため、Dependabot の PR をマージする前に、同じ PR のブランチで残りの3か所もそろえる
