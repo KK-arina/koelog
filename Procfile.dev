@@ -1,0 +1,4 @@
+# -b 0.0.0.0：コンテナの外（WSL・Windows のブラウザ）からつなげるようにする
+web: bin/rails server -b 0.0.0.0
+# [always]：TTY のない Docker でも watch を止めない（止まると foreman が web ごと止めるため。technical-notes 236）
+css: bin/rails tailwindcss:watch[always]

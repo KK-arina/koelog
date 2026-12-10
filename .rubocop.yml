@@ -1,0 +1,6 @@
+# Omakase Ruby styling for Rails
+inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+# ルールは rubocop-rails-omakase をそのまま使い、今は変えない
+#   理由：Rails 本体と同じ書き方にそろえておけば、生成されたコードを直さずにすむため
+# ルールを変えるときは、この下に「なぜ変えたか」をコメントで書いてから設定を書く

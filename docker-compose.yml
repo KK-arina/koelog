@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      # パスワードは .env に置く（リポジトリには書かない）
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env に POSTGRES_PASSWORD を書いてください}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    # server.pid を消してから起動する
+    entrypoint: ["bin/docker-entrypoint"]
+    # Gemfile に gem を足したときも、起動するだけで入るようにする
+    command: ["bash", "-c", "(bundle check > /dev/null || bundle install) && exec bin/dev"]
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      # gem はボリュームに置き、コンテナを作り直しても入れ直さずにすむようにする
+      - bundle:/usr/local/bundle
+    # .env の値をコンテナに渡す（Rails は .env を自分では読まないため）
+    # #18 以降の GROQ_API_KEY なども .env に書けばよい
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        # DB が接続を受け付けるようになってから web を起動する
+        condition: service_healthy
+    # binding.irb などで止めたときに操作できるようにする
+    tty: true
+    stdin_open: true
+
+volumes:
+  postgres_data:
+  bundle:
