@@ -43,7 +43,11 @@
 5. **利用者の文章（文字起こし・タイトル・プロンプト）をログに出さない。** `filter_parameters` は完全一致の正規表現で書く<br>
 6. コマンドは必ず `docker compose exec web bin/rails ...`。ブランチは削除せず前進コミットのみ<br>
 7. **外部 AI のモデルは月に1回確かめる。** Groq のモデル一覧と Google の非推奨の一覧（https://ai.google.dev/gemini-api/docs/deprecations）を見る。モデルは廃止の日より前に、エラーなしで別のモデルへ自動転送されることがある（HabitFlow technical-notes 237）<br>
-8. **API キー・トークン・パスワードは環境変数だけに置く。** コード・チャット・Issue・スクリーンショットに貼らない
+8. **API キー・トークン・パスワードは環境変数だけに置く。** コード・チャット・Issue・スクリーンショットに貼らない<br>
+9. **コミットメッセージの先頭に種類を付ける。** `feat:`（機能）/ `fix:`（不具合）/ `docs:` / `test:` / `refactor:` / `chore:`（設定・依存）<br>
+10. **PR の本文は「背景・変更点・確認したこと・`Closes #番号`」の4つ。** `.github/pull_request_template.md`（#1）を使い、ISSUE と紐づける<br>
+11. **Week 4 から、週の終わりに GitHub Releases でリリースノートを書く。** v0.1.0（Week 4）・v0.2.0（Week 5）・v0.3.0（Week 6）・v0.4.0（Week 7）・v1.0.0（#62）。「何を作ったか・何を直したか・なぜそうしたか」を書く<br>
+12. **使ってみて気づいたことは `feedback` ラベルの Issue に残す。** 直すなら対応する ISSUE で `Closes`、直さないと決めたら理由を書いて閉じる（やらない判断も記録として残す）
 
 <br>
 
@@ -56,7 +60,7 @@
 <br>
 
 ### Issue #1: Docker + Rails 8.1 環境構築 + Tailwind CSS + ffmpeg + CI
-**ストーリーポイント: 3**　**Dependencies: なし**
+**ストーリーポイント: 4**　**Dependencies: なし**
 
 **説明:**<br>
 Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を Docker で作る。音声処理に使う ffmpeg もイメージに入れる。
@@ -65,10 +69,14 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] `Dockerfile.dev`（`apt-get install ffmpeg` を含む）・`docker-compose.yml`・`bin/docker-entrypoint`（server.pid 削除）を作成
 - [ ] `rails new . --database=postgresql --css=tailwind`
 - [ ] `config/application.rb` に `config.time_zone = "Tokyo"` と `config.i18n.default_locale = :ja` を最初に設定
-- [ ] `.env.example` を作成し、`.gitignore` で除外されていないことを確認
+- [ ] `.env.example` を作成し（変数名だけを書き、値は書かない）、`.gitignore` で除外されていないことを確認
+- [ ] 最初のコミットの前に `git check-ignore -v .env config/master.key` で、両方が除外されていることを確認（公開リポジトリのため）
 - [ ] `Procfile.dev` の Tailwind は `bin/rails tailwindcss:watch[always]` にする（TTY のない Docker では watch が止まり、foreman が web ごと止めるため。HabitFlow technical-notes 236）
 - [ ] `rails new` が作る `.github/workflows/ci.yml`（test / lint / scan_js / scan_ruby）が動くことを確認し、以降は4つとも成功してから main にマージする
 - [ ] `.github/dependabot.yml`（bundler・docker・github-actions を週1回。マイナー・パッチはグループにまとめる）
+- [ ] `.rubocop.yml`：`rubocop-rails-omakase` をもとに、変えたルールの上に「なぜ変えたか」をコメントで書く（変えないならそのまま使うと書く）。`bin/rubocop` が 0 offenses
+- [ ] `.github/pull_request_template.md`（背景・変更点・確認したこと・`Closes #番号`）
+- [ ] GitHub の Settings → Rules → Rulesets で main を保護（削除禁止・force push 禁止・test / lint / scan_js / scan_ruby の成功が必須。自分は Bypass list に入れる）
 - [ ] README に起動手順を記載
 
 **完了条件:**
@@ -76,11 +84,12 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - `docker compose exec web ffmpeg -version` と `ffprobe -version` が動く
 - `docker compose exec web bin/rails runner 'p Time.zone.name'` が `"Tokyo"` を返す
 - GitHub Actions の4つのジョブが成功する
+- `.env` と `config/master.key` がコミットされていない
 
 ---
 
 ### Issue #2: データベース設計の確定
-**ストーリーポイント: 2**　**Dependencies: #1**
+**ストーリーポイント: 1**　**Dependencies: #1**
 
 **説明:** `docs/er_diagram.md` の5テーブル（users / user_identities / recordings / transcription_chunks / prompt_templates）を確定する。あとから列を足すマイグレーションを減らすため、話者識別・検索に使う列も最初から作る。
 
@@ -179,9 +188,10 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 2**　**Dependencies: #8**
 
 **タスク:**
+- [ ] SimpleCov を導入（`test/test_helper.rb` の先頭で開始・並列テストでも結果をまとめる・`coverage/` を `.gitignore` に追加）
 - [ ] モデルテスト・アカウント作成（許可 / 不許可 / `ALLOWED_EMAILS` が空）・ログイン / ログアウトの統合テスト・オープンリダイレクト防止のテスト
 
-**完了条件:** `bin/rails test` が 0 failures / 0 errors であること
+**完了条件:** `bin/rails test` が 0 failures / 0 errors で、`coverage/index.html` でカバレッジを確認できること
 
 <br>
 
@@ -321,8 +331,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] モデル名は定数に直接書かず、`DEFAULT_GROQ_MODEL = "whisper-large-v3"` と `GROQ_MODEL = ENV.fetch("GROQ_MODEL", DEFAULT_GROQ_MODEL)` にする（モデルが廃止・自動転送されても Render の環境変数だけで切り替えられる。HabitFlow technical-notes 237）
 - [ ] 実際に使ったモデル名をレスポンスから取り、`asr_model` に保存する
 - [ ] 実装前に Groq の Rate Limits ページで上限と最大ファイルサイズを確認し、README の表を更新
+- [ ] WebMock を導入し、`WebMock.disable_net_connect!(allow_localhost: true)` でテスト中に本物の API を呼ばないようにする（無料枠を減らさない・API キーなしでも CI が通る）
 
-**完了条件:** Minitest のスタブで正常系・429・5xx・4xx のテストが通ること
+**完了条件:** WebMock のスタブで正常系・429・5xx・4xx のテストが通ること
 
 ---
 
@@ -862,6 +873,8 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] 機能一覧・セットアップ手順（環境変数の一覧と取り方）・使い方・スクリーンショット・技術スタック
 - [ ] 既知の制約（Render のスリープ・無料枠・処理中の再起動・話者番号のずれ）を明記
 - [ ] 画面遷移図・ER図・`docs/design/` の HTML を実装に合わせて更新
+- [ ] 「コア体験」「技術選定の理由」「ER図の設計意図」「作らない機能とその理由」が実装と合っているか見直す
+- [ ] 使ってみて直したこと・直さなかったこと（`feedback` の Issue）を README にまとめる
 
 **完了条件:** README だけで使い方と制約が分かること
 
@@ -885,7 +898,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] `db:environment:set RAILS_ENV=development` → `db:test:prepare` → `bin/rails test` を実行し、全件緑を確認
 - [ ] Brakeman 0件・`bundle-audit` 0件
-- [ ] テストの件数と結果を README に記録
+- [ ] テストの件数と結果・カバレッジ（SimpleCov の %）を README に記録。カバレッジの数字ではなく、テストのない重要な処理がないかを `coverage/index.html` で確認する
 
 **完了条件:** 0 failures / 0 errors / 0 skips であること
 
@@ -902,6 +915,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] 本番環境で `docs/manual_check.md` の全項目を実施し、結果（OK / NG・日付）を記録
 - [ ] 自動テストを最後にもう一度実行
+- [ ] GitHub Releases で v1.0.0 を作る（v0.1.0 からの変更点のまとめ）
 
 **完了条件:** 自動テストがすべて通り、画面操作チェックがすべて OK であること（どちらかに NG があれば #61 に戻って直す）
 
