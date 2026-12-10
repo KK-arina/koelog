@@ -149,7 +149,8 @@ erDiagram
 
 <br>
 
-**インデックス:** `UNIQUE (provider, uid)` / `UNIQUE (user_id, provider)`（1人につき各サービス1つまで）
+**インデックス:** `UNIQUE (provider, uid)` / `UNIQUE (user_id, provider)`（1人につき各サービス1つまで）<br>
+`UNIQUE (user_id, provider)` の先頭列が `user_id` なので、`t.references :user` に `index: false` を付ける
 
 <br>
 
@@ -186,6 +187,8 @@ erDiagram
 INDEX index_prompt_templates_on_user_id_and_position (user_id, position)
 UNIQUE INDEX index_prompt_templates_on_user_id_where_default (user_id) WHERE is_default   -- 既定は1人1つ
 ```
+
+`(user_id, position)` の先頭列が `user_id` なので、`t.references :user` に `index: false` を付ける
 
 <br>
 
@@ -238,6 +241,8 @@ INDEX index_recordings_on_title_trgm USING gin (title gin_trgm_ops)             
 INDEX index_recordings_on_transcript_text_trgm USING gin (transcript_text gin_trgm_ops) -- 全文検索
 ```
 
+`(user_id, created_at)` の先頭列が `user_id` なので、`t.references :user` に `index: false` を付ける
+
 <br>
 
 **設計のポイント:**
@@ -284,7 +289,7 @@ INDEX index_transcription_chunks_on_engine_and_transcribed_at (engine, transcrib
 
 <br>
 
-> `t.references :recording` は自動で単独のインデックスを作るが、上の複合 UNIQUE インデックスの先頭列が `recording_id` なので不要。`index: false` を付けて重複インデックスを作らない（HabitFlow technical-notes 150）。
+> `t.references :recording` は自動で単独のインデックスを作るが、上の複合 UNIQUE インデックスの先頭列が `recording_id` なので不要。`index: false` を付けて重複インデックスを作らない（HabitFlow technical-notes 150）。user_identities・prompt_templates・recordings の `t.references :user` も同じ理由で `index: false` にする。
 
 <br>
 
@@ -317,7 +322,7 @@ users (1) ──< (N) recordings (1) ──< (N) transcription_chunks
 | User | `has_many :user_identities, dependent: :delete_all` / `has_many :prompt_templates, -> { order(:position) }, dependent: :delete_all` / `has_many :recordings, dependent: :destroy` |
 | UserIdentity | `belongs_to :user` |
 | PromptTemplate | `belongs_to :user` |
-| Recording | `belongs_to :user` / `has_many :transcription_chunks, -> { order(:position) }, dependent: :delete_all` / `after_destroy_commit :purge_tmp_audio` |
+| Recording | `belongs_to :user` / `has_many :transcription_chunks, -> { order(:position) }, dependent: :delete_all` / `after_destroy_commit :purge_tmp_audio!` |
 | TranscriptionChunk | `belongs_to :recording` |
 
 <br>
@@ -342,7 +347,7 @@ docker compose exec web bin/rails g migration EnablePgTrgm
 <br>
 
 生成後に必ず行うこと:
-1. 各マイグレーションに `null: false`・`default:`・`limit:`・`precision: 10, scale: 2` と上記のインデックスを書き足す<br>
+1. 各マイグレーションに `null: false`・`default:`・`limit:`・`precision: 10, scale: 2` と上記のインデックスを書き足す。`t.references` には4つとも `index: false` を付ける（どのテーブルも、複合インデックスの先頭が外部キーのため）<br>
 2. `EnablePgTrgm` に `enable_extension "pg_trgm"` を書き、recordings の GIN インデックスより先に流れる順番にする<br>
 3. `users.email:string:uniq` が作る普通の UNIQUE インデックスは、`WHERE email IS NOT NULL` の部分ユニークインデックスに書き換える<br>
 4. `test/fixtures/*.yml` の `one: {}` を確認し、使わないなら `git rm` で削除する（NOT NULL 違反の予防。HabitFlow lessons-learned）<br>

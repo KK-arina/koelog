@@ -191,6 +191,7 @@ HabitFlow 本リリース版で実績のある構成を土台にし、文字起�
 - GoodJob（非同期ジョブ・リトライ）
 - solid_cable（進捗のリアルタイム配信。Redis は使わない）
 - ffmpeg（音声の形式変換・分割）
+- rails-i18n（エラーメッセージ・日付の日本語化）
 
 <br>
 
@@ -390,3 +391,56 @@ HTML 版：[docs/design/koelog_er.html](docs/design/koelog_er.html)
 - **PR** - 本文に「背景・変更点・確認したこと・`Closes #番号`」を書く（`.github/pull_request_template.md`）
 - **コミットメッセージ** - `feat:` `fix:` `docs:` `test:` `refactor:` `chore:` を先頭に付ける
 - **完了の判定** - 自動テストがすべて通り、画面操作チェック（`docs/manual_check.md`）がすべて OK であること
+
+<br>
+<br>
+
+## 開発環境の起動手順
+
+<br>
+
+### 必要なもの
+- Docker Engine と Docker Compose v2 以降（開発は WSL2 の Ubuntu で確認）
+- Git
+
+<br>
+
+### 初回だけ
+````bash
+git clone https://github.com/KK-arina/koelog.git
+cd koelog
+
+# DB のパスワードを作る（変数の一覧は .env.example）
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env
+chmod 600 .env
+
+# WSL のユーザー ID が 1000 でないときだけ（id -u・id -g で確認）
+# echo "UID=$(id -u)" >> .env && echo "GID=$(id -g)" >> .env
+
+docker compose build
+docker compose up -d
+docker compose exec web bin/rails db:prepare
+````
+ブラウザで http://localhost:3000 を開く。<br>
+`.env` と `config/master.key` は Git に入れない（`.gitignore` で除外済み）。`config/master.key` は本番（#4）で使うので、安全な場所に保管する。
+
+<br>
+
+### 毎日の起動・停止
+````bash
+docker compose up -d          # 起動（gem が増えていれば、起動時に bundle install される）
+docker compose logs -f web    # ログを見る（Ctrl+C で抜ける）
+docker compose down           # 停止
+````
+
+<br>
+
+### よく使うコマンド
+コマンドは必ず `docker compose exec web bin/rails ...` の形で実行する。
+````bash
+docker compose exec web bin/rails test        # テスト
+docker compose exec web bin/rubocop           # Lint
+docker compose exec web bin/brakeman --no-pager
+docker compose exec web bin/bundler-audit
+docker compose exec web bin/rails console
+```

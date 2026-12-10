@@ -1,0 +1,31 @@
+# PostgreSQL の接続設定
+#   開発（Docker）: docker-compose.yml の DB_HOST / DB_USERNAME / DB_PASSWORD を使う
+#   CI・本番      : 環境変数 DATABASE_URL を使う（Rails がこのファイルの値の上に重ねる）
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  # Rails 8.1 で pool から改名された設定
+  # #10 で「Puma のスレッド＋1＋2＋GoodJob のスレッド」の計算に直す
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+# 開発とテストで共通の接続先（Docker の db コンテナ）
+# 環境変数がない CI では nil になり、DATABASE_URL の値が使われる
+local: &local
+  <<: *default
+  host: <%= ENV["DB_HOST"] %>
+  username: <%= ENV["DB_USERNAME"] %>
+  password: <%= ENV["DB_PASSWORD"] %>
+
+development:
+  <<: *local
+  database: koelog_development
+
+# テストの DB は bin/rails test のたびに作り直されるので、開発・本番と同じ名前にしない
+test:
+  <<: *local
+  database: koelog_test
+
+# 本番は Render の環境変数 DATABASE_URL（Neon の直接の接続・-pooler なし）を使う。設定は #4
+production:
+  <<: *default
+  database: koelog_production

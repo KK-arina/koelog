@@ -67,7 +67,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 **タスク:**
 - [ ] `Dockerfile.dev`（`apt-get install ffmpeg` を含む）・`docker-compose.yml`・`bin/docker-entrypoint`（server.pid 削除）を作成
-- [ ] `rails new . --database=postgresql --css=tailwind`
+- [ ] `rails new . --database=postgresql --css=tailwind --skip-solid --skip-kamal --skip-active-storage --skip-action-text --skip-action-mailbox --skip-action-mailer --skip-jbuilder`（使わない機能は入れない。solid_cable は #23・GoodJob は #10 で入れる）
+- [ ] コンテナの中（`/app`）で実行するとアプリ名が `App` になるため、`module Koelog`・DB 名（`koelog_*`）・画面のタイトルを直す
+- [ ] `rails-i18n` を入れる（`default_locale = :ja` でエラーメッセージを日本語にするため）
 - [ ] `config/application.rb` に `config.time_zone = "Tokyo"` と `config.i18n.default_locale = :ja` を最初に設定
 - [ ] `.env.example` を作成し（変数名だけを書き、値は書かない）、`.gitignore` で除外されていないことを確認
 - [ ] 最初のコミットの前に `git check-ignore -v .env config/master.key` で、両方が除外されていることを確認（公開リポジトリのため）
@@ -136,7 +138,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] マイグレーション（name / email / password_digest）。email・password_digest は NULL 可・`UNIQUE(email) WHERE email IS NOT NULL`
 - [ ] `has_secure_password validations: false`・email の小文字化（`email.to_s.downcase`）・メールで作ったアカウントだけ email / password を必須にするバリデーション
-- [ ] `user_identities` テーブルと `UserIdentity` モデル（`UNIQUE(provider, uid)`・`UNIQUE(user_id, provider)`）
+- [ ] `user_identities` テーブルと `UserIdentity` モデル（`UNIQUE(provider, uid)`・`UNIQUE(user_id, provider)`・`t.references :user, index: false`）
 - [ ] `User#login_methods_count`（パスワードの有無＋連携の数。#34 で「最後のログイン手段は解除させない」に使う）
 - [ ] フィクスチャの確認・モデルテスト
 
@@ -224,7 +226,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 2**　**Dependencies: #10**
 
 **タスク:**
-- [ ] マイグレーション（設計書どおり。`transcription_mode`・`speaker_names` もここで作る）
+- [ ] マイグレーション（設計書どおり。`transcription_mode`・`speaker_names` もここで作る。`t.references :user, index: false`）
 - [ ] `enum :status, { uploaded: 0, splitting: 1, transcribing: 2, completed: 3, failed: 4 }`・`enum :transcription_mode, { standard: 0, speaker: 1 }`（Rails 8 のキーワード形式に注意）
 - [ ] バリデーション（title 必須・100文字以内）・`progress_percentage`・`error_message`（error_code → 日本語）
 - [ ] `tmp_audio_dir`（`Rails.root.join("tmp/recordings", id.to_s)`）と `purge_tmp_audio!`
@@ -567,7 +569,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 2**　**Dependencies: #34**
 
 **タスク:**
-- [ ] マイグレーション（name / body / position / is_default・`UNIQUE(user_id) WHERE is_default`）
+- [ ] マイグレーション（name / body / position / is_default・`UNIQUE(user_id) WHERE is_default`・`t.references :user, index: false`）
 - [ ] バリデーション（name 必須・50文字以内 / body 必須・4,000文字以内）
 - [ ] アカウント作成時に初期テンプレート3つ（会議用〔既定〕・講義用・1on1 用）を作る（既存のアカウントには `bin/rails runner` の一度きりの処理で作る）
 - [ ] 既定を変えるときは、トランザクションの中で古い既定を外してから付ける

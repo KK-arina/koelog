@@ -1,0 +1,14 @@
+#!/bin/bash -e
+
+# 前回コンテナが強制終了したときに残る server.pid を消す
+# （残っていると「A server is already running」で Puma が起動しないため）
+rm -f tmp/pids/server.pid
+
+# 本番の Dockerfile（CMD ["./bin/thrust", "./bin/rails", "server"]）から起動したときだけ DB を準備する
+# 開発（bin/dev）ではこの条件に当てはまらないので、何もしない
+# #4 で db:prepare を db:migrate に変える（Neon は CREATE DATABASE の権限がないため）
+if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+  ./bin/rails db:prepare
+fi
+
+exec "${@}"
