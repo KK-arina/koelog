@@ -136,8 +136,8 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 2**　**Dependencies: #4**
 
 **タスク:**
-- [ ] マイグレーション（name / email / password_digest）。email・password_digest は NULL 可・`UNIQUE(email) WHERE email IS NOT NULL`
-- [ ] `has_secure_password validations: false`・email の小文字化（`email.to_s.downcase`）・メールで作ったアカウントだけ email / password を必須にするバリデーション
+- [ ] マイグレーション（name / email / password_digest）。email は NOT NULL・`UNIQUE(email)`、password_digest は NULL 可（Google で作ったアカウントにはパスワードがない）
+- [ ] `has_secure_password validations: false`・`normalizes :email, with: ->(email) { email.strip.downcase }`（保存するときと `find_by(email:)` で探すときの両方で小文字にする）・email は常に必須、password は /signup で作るときだけ必須にするバリデーション
 - [ ] `user_identities` テーブルと `UserIdentity` モデル（`UNIQUE(provider, uid)`・`UNIQUE(user_id, provider)`・`t.references :user, index: false`）
 - [ ] `User#login_methods_count`（パスワードの有無＋連携の数。#34 で「最後のログイン手段は解除させない」に使う）
 - [ ] フィクスチャの確認・モデルテスト

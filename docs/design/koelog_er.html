@@ -133,11 +133,11 @@
       <div>
         <div class="field"><span class="field-name">id<span class="pk">PK</span></span><span class="field-type">bigint</span><span class="field-desc">主キー</span></div>
         <div class="field"><span class="field-name">name<span class="nn">NOT NULL</span></span><span class="field-type">string(50)</span><span class="field-desc">ユーザー名（50文字まで）</span></div>
-        <div class="field"><span class="field-name">email<span class="uk">UK</span><span class="null">NULL可</span></span><span class="field-type">string(255)</span><span class="field-desc">ログイン ID。保存前に小文字にする。<code>ALLOWED_EMAILS</code> に入っているメールだけ。LINE だけで使う人は NULL になりうる</span></div>
+        <div class="field"><span class="field-name">email<span class="uk">UK</span><span class="nn">NOT NULL</span></span><span class="field-type">string(255)</span><span class="field-desc">ログイン ID。保存前に前後の空白を除いて小文字にする。<code>ALLOWED_EMAILS</code> に入っているメールだけ。メール・Google のどちらで作っても入る（LINE からはアカウントを作らない）</span></div>
         <div class="field"><span class="field-name">password_digest<span class="null">NULL可</span></span><span class="field-type">string</span><span class="field-desc"><code>has_secure_password</code>（bcrypt）。Google だけで作った人は NULL</span></div>
         <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
-        <div class="constraint-note">※ UNIQUE (email) WHERE email IS NOT NULL（部分ユニークインデックス）</div>
-        <div class="point-note">バリデーション：name 必須・50文字以内 ／ email は形式・一意（大文字小文字を区別しない）・許可リストに入っていること ／ password 8文字以上（作成時と変更時のみ）。<code>has_secure_password validations: false</code> にして必要な検証を自分で書く。</div>
+        <div class="constraint-note">※ UNIQUE (email)</div>
+        <div class="point-note">バリデーション：name 必須・50文字以内 ／ email 必須・形式・一意・許可リストに入っていること（<code>normalizes</code> で小文字にしてから保存するので、大文字と小文字の違いでは重複しない） ／ password は /signup で作るときは必須・8文字以上（作成時と変更時のみ）。<code>has_secure_password validations: false</code> にして必要な検証を自分で書く。</div>
       </div>
     </div>
 
@@ -281,7 +281,7 @@
   <div class="index-section">
     <h3>📊 インデックス・制約（全量）</h3>
     <div class="index-grid">
-      <div class="index-item">UNIQUE (email) WHERE email IS NOT NULL on users<div class="index-desc">メールで登録した人だけ一意にする</div></div>
+      <div class="index-item">UNIQUE (email) on users<div class="index-desc">同じメールのアカウントを2つ作らない</div></div>
       <div class="index-item">UNIQUE (provider, uid) on user_identities<div class="index-desc">同じ Google / LINE アカウントを2人に紐付けない</div></div>
       <div class="index-item">UNIQUE (user_id, provider) on user_identities<div class="index-desc">1人につき各サービス1つまで</div></div>
       <div class="index-item">INDEX (user_id, created_at) on recordings<div class="index-desc">録音一覧（新しい順）</div></div>
