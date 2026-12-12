@@ -443,4 +443,38 @@ docker compose exec web bin/rubocop           # Lint
 docker compose exec web bin/brakeman --no-pager
 docker compose exec web bin/bundler-audit
 docker compose exec web bin/rails console
-```
+````
+
+<br>
+
+### Ruby の版を上げるとき
+Ruby の版は次の4か所に書いてある。4か所を必ず同じ版にそろえる。
+
+| ファイル | 書き方 | 使うところ |
+|:---|:---|:---|
+| `Dockerfile.dev` | `FROM ruby:3.4.13-slim-trixie` | 開発環境 |
+| `Dockerfile` | `ARG RUBY_VERSION=3.4.13` | 本番（Render） |
+| `.ruby-version` | `ruby-3.4.13` | CI（`ruby/setup-ruby` がこのファイルを読む） |
+| `README.md` | 「使用技術スタック」の `Ruby 3.4.13` と、この表の版 | 説明 |
+
+- Dependabot は `Dockerfile.dev` の版だけを見て PR を作る。本番の `Dockerfile` は `ARG RUBY_VERSION` の変数を使うため、Dependabot は読まない（Dependabot のログで確認済み）
+- そのため、Dependabot の PR をマージする前に、同じ PR のブランチで残りの3か所もそろえる
+- `docs/issues.md` の #1 に書いてある版は、#1 を作ったときの記録なので変えない
+
+````bash
+# Dependabot の PR のブランチに切り替える（番号は PR のもの）
+gh pr checkout 番号
+
+# 古い版が残っている場所を探す（例：3.4.13 から上げるとき）
+grep -n "3\.4\.13" Dockerfile.dev Dockerfile .ruby-version README.md
+
+# 3か所を直したら、イメージを作り直してテストする
+docker compose build
+docker compose up -d
+docker compose exec web bin/rails test
+
+# 同じ PR に追加して push する（CI の4つが成功してからマージ）
+git add Dockerfile .ruby-version README.md
+git commit -m "chore: Ruby の版を Dockerfile・.ruby-version・README でもそろえる"
+git push
+````

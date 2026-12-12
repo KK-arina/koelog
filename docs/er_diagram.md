@@ -24,8 +24,8 @@ erDiagram
     users {
         bigint id PK
         string name "NOT NULL, 50文字まで"
-        string email UK "NULL可（LINEだけの人）, 小文字で保存"
-        string password_digest "NULL可（Google/LINEだけの人）"
+        string email UK "NOT NULL, 小文字で保存"
+        string password_digest "NULL可（Google で作った人）"
         datetime created_at "NOT NULL"
         datetime updated_at "NOT NULL"
     }
@@ -112,21 +112,22 @@ erDiagram
 |:---|:---|:---|:---|:---|
 | id | bigint | NOT NULL | auto | 主キー |
 | name | string(50) | NOT NULL | - | ユーザー名 |
-| email | string(255) | NULL | - | ログイン ID（保存前に小文字化）。LINE だけで使う人は NULL になりうる |
+| email | string(255) | NOT NULL | - | ログイン ID（保存前に前後の空白を除いて小文字化）。メール・Google のどちらで作っても、許可したメールが入る |
 | password_digest | string | NULL | - | `has_secure_password`（bcrypt）。Google だけで作った人は NULL |
 | created_at / updated_at | datetime | NOT NULL | - | |
 
 <br>
 
-**インデックス:** `UNIQUE (email) WHERE email IS NOT NULL`（部分ユニークインデックス）<br>
-**バリデーション:** name 必須・50文字以内 / email は形式・一意（大文字小文字を区別しない）・`ALLOWED_EMAILS` に入っていること / password 8文字以上（作成時と変更時のみ）。`has_secure_password validations: false` にして、必要な検証を自分で書く
+**インデックス:** `UNIQUE (email)`<br>
+**バリデーション:** name 必須・50文字以内 / email 必須・形式・一意・`ALLOWED_EMAILS` に入っていること（`normalizes` で小文字にしてから保存するので、大文字と小文字の違いでは重複しない）/ password は /signup で作るときは必須・8文字以上（作成時と変更時のみ）。`has_secure_password validations: false` にして、必要な検証を自分で書く
 
 <br>
 
 **設計のポイント:**
 - **登録できるのは、環境変数 `ALLOWED_EMAILS` に書いたメールアドレスだけ。** 自分用のアプリで、Groq の無料枠もアプリ全体で共有のため（許可リストは DB ではなく環境変数に置く。管理画面が要らない）<br>
 - 利用規約・プライバシーポリシーを置かないため、HabitFlow の `terms_agreed_at` に当たる列は作らない<br>
-- HabitFlow では Google ログイン追加時に `password_digest` の NOT NULL を外すマイグレーションが必要になり、LINE がメールを返さないことで `email` の NOT NULL でも詰まった（technical-notes 98・101）。KoeLog は最初から NULL を許す<br>
+- HabitFlow では Google ログイン追加時に `password_digest` の NOT NULL を外すマイグレーションが必要になった（technical-notes 98）。KoeLog は `password_digest` を最初から NULL 可にする<br>
+- `email` は NOT NULL にする。メール・Google のどちらで作っても許可したメールが入り、LINE からはアカウントを作らないため、空になる場面がない（HabitFlow で LINE がメールを返さずに詰まった問題〔technical-notes 101〕は起きない）<br>
 - 列名は `has_secure_password` が使う `password_digest`（HabitFlow の MVP 設計書の `encrypted_password` は間違いだった）
 
 <br>
@@ -349,6 +350,5 @@ docker compose exec web bin/rails g migration EnablePgTrgm
 生成後に必ず行うこと:
 1. 各マイグレーションに `null: false`・`default:`・`limit:`・`precision: 10, scale: 2` と上記のインデックスを書き足す。`t.references` には4つとも `index: false` を付ける（どのテーブルも、複合インデックスの先頭が外部キーのため）<br>
 2. `EnablePgTrgm` に `enable_extension "pg_trgm"` を書き、recordings の GIN インデックスより先に流れる順番にする<br>
-3. `users.email:string:uniq` が作る普通の UNIQUE インデックスは、`WHERE email IS NOT NULL` の部分ユニークインデックスに書き換える<br>
-4. `test/fixtures/*.yml` の `one: {}` を確認し、使わないなら `git rm` で削除する（NOT NULL 違反の予防。HabitFlow lessons-learned）<br>
-5. `db:migrate` → `db:environment:set RAILS_ENV=development` → `db:test:prepare` → `bin/rails test`
+3. `test/fixtures/*.yml` の `one: {}` を確認し、使わないなら `git rm` で削除する（NOT NULL 違反の予防。HabitFlow lessons-learned）<br>
+4. `db:migrate` → `db:environment:set RAILS_ENV=development` → `db:test:prepare` → `bin/rails test`

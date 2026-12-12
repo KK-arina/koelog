@@ -97,8 +97,8 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 **タスク:**
 - [ ] ER図（Mermaid）・テーブル定義書の最終確認
-- [ ] 予約語チェック：`bin/rails runner 'p %i[status position text segments asr_model engine body].map { |c| [c, ActiveRecord::Base.dangerous_attribute_method?(c)] }'`
-- [ ] インデックス設計の確認（`pg_trgm` を Neon で有効にできることも確認）
+- [ ] 予約語チェック：5テーブルの全列と enum の全部の値を、`ActiveRecord::Base.dangerous_attribute_method?`（列名・`値?`・`値!`）と `dangerous_class_method?`（enum のスコープ）で調べる。`save` が true になることも確かめ、チェック自体が働いていることを確認する（7列だけを見る1行のコマンドでは、name・email・title や enum の値を調べられないため）
+- [ ] インデックス設計の確認（`pg_trgm` を Neon で有効にできることを、Neon 公式の「Postgres extensions」の一覧で確認する。PostgreSQL 16 で 1.6。実際に有効にできるかは #4 で確かめる）
 
 **完了条件:** 全テーブル・制約・インデックスが設計書に記載され、予約語が使われていないこと
 
@@ -127,6 +127,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] Render Web サービス（Docker・Oregon）作成・`RAILS_MASTER_KEY` / `DATABASE_URL` を設定
 - [ ] `DATABASE_URL` は Neon の **直接の接続**（ホスト名に `-pooler` を付けない）。プール接続ではマイグレーションと GoodJob のアドバイザリーロックが失敗する（HabitFlow technical-notes 233）
 - [ ] 本番 URL でログイン画面（この時点では仮）を確認
+- [ ] Neon の SQL Editor で `SELECT name, default_version FROM pg_available_extensions WHERE name = 'pg_trgm';` を実行し、1.6 が返ることを確認（拡張そのものは #11 のマイグレーションで入れる。ここでは入れない）
 
 **完了条件:** 本番でページと CSS が表示され、再デプロイしてもエラーなく起動すること
 
@@ -136,8 +137,8 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 2**　**Dependencies: #4**
 
 **タスク:**
-- [ ] マイグレーション（name / email / password_digest）。email・password_digest は NULL 可・`UNIQUE(email) WHERE email IS NOT NULL`
-- [ ] `has_secure_password validations: false`・email の小文字化（`email.to_s.downcase`）・メールで作ったアカウントだけ email / password を必須にするバリデーション
+- [ ] マイグレーション（name / email / password_digest）。email は NOT NULL・`UNIQUE(email)`、password_digest は NULL 可（Google で作ったアカウントにはパスワードがない）
+- [ ] `has_secure_password validations: false`・`normalizes :email, with: ->(email) { email.strip.downcase }`（保存するときと `find_by(email:)` で探すときの両方で小文字にする）・email は常に必須、password は /signup で作るときだけ必須にするバリデーション
 - [ ] `user_identities` テーブルと `UserIdentity` モデル（`UNIQUE(provider, uid)`・`UNIQUE(user_id, provider)`・`t.references :user, index: false`）
 - [ ] `User#login_methods_count`（パスワードの有無＋連携の数。#34 で「最後のログイン手段は解除させない」に使う）
 - [ ] フィクスチャの確認・モデルテスト
