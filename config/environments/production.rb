@@ -59,12 +59,13 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Host ヘッダーを偽った攻撃（DNS リバインディングなど）を防ぐ
+  # Render が自動で入れる RENDER_EXTERNAL_HOSTNAME（例：koelog.onrender.com）だけを許可する
+  # この変数がないとき（手元で本番イメージを試すときなど）は制限しない
+  if ENV["RENDER_EXTERNAL_HOSTNAME"].present?
+    config.hosts << ENV["RENDER_EXTERNAL_HOSTNAME"]
+  end
+
+  # ヘルスチェック（/up）は Host を確かめない（Render のヘルスチェックを確実に通すため）
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

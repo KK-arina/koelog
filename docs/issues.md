@@ -126,10 +126,13 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] Neon で KoeLog 用のプロジェクトを作成（**Render と同じリージョン**・Compute は 0.25 CU 固定）
 - [ ] 本番用 `Dockerfile` に ffmpeg を追加
+- [ ] Thruster を外し、Puma を直接起動する（`CMD ["./bin/rails", "server"]`・`EXPOSE 10000`。Gemfile の thruster と `bin/thrust` も削除）。Thruster は 80 番で待ち受けて Render の PORT（10000）と合わず、読み込みのタイムアウト（既定30秒）では 600MB のアップロード（#14）が終わらないため。HTTPS と HTTP/2 は Render の入口が受け持つ
 - [ ] `bin/docker-entrypoint` は `db:prepare` ではなく `db:migrate`（Neon は CREATE DATABASE 権限がない）・Puma は `exec` で起動
-- [ ] Render Web サービス（Docker・Oregon）作成・`RAILS_MASTER_KEY` / `DATABASE_URL` を設定
+- [ ] `config/database.yml` の production は `url: <%= ENV["DATABASE_URL"] %>` だけで接続先を決める（`ENV.fetch` にしない。Docker のビルド中の `assets:precompile` には `DATABASE_URL` がないため）
+- [ ] `config/environments/production.rb`：`config.hosts` に Render が自動で入れる `RENDER_EXTERNAL_HOSTNAME` を許可し、`/up` は Host の確認から外す（`assume_ssl` / `force_ssl` は rails new のまま）
+- [ ] Render Web サービス（Docker・Oregon）作成・`RAILS_MASTER_KEY` / `DATABASE_URL` / `WEB_CONCURRENCY=2` を設定（2025年12月8日以降に作ったサービスは Render が `WEB_CONCURRENCY` を自動で入れ、Puma はその数で Worker を作るため、#10 の前提の 2 を明示する）
 - [ ] `DATABASE_URL` は Neon の **直接の接続**（ホスト名に `-pooler` を付けない）。プール接続ではマイグレーションと GoodJob のアドバイザリーロックが失敗する（HabitFlow technical-notes 233）
-- [ ] 本番 URL でログイン画面（この時点では仮）を確認
+- [ ] 本番 URL で仮のトップページ（#3）と CSS が表示され、Render の Logs に `Workers: 2` が出ることを確認
 - [ ] Neon の SQL Editor で `SELECT name, default_version FROM pg_available_extensions WHERE name = 'pg_trgm';` を実行し、1.6 が返ることを確認（拡張そのものは #11 のマイグレーションで入れる。ここでは入れない）
 
 **完了条件:** 本番でページと CSS が表示され、再デプロイしてもエラーなく起動すること
