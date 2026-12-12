@@ -108,12 +108,15 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 2**　**Dependencies: #2**
 
 **タスク:**
-- [ ] `application.html.erb` にヘッダー（ロゴ・録音一覧・アップロード・設定・ログアウト）
-- [ ] 768px 未満はハンバーガーメニュー（Stimulus）
-- [ ] フラッシュをトーストで表示（`aria-live="polite"`）
-- [ ] `root` は未ログインならログイン画面、ログイン済みなら録音一覧へ
+- [ ] `application.html.erb` にヘッダー（ロゴ・録音一覧・アップロード・設定・ログアウト）。項目は `ApplicationHelper#header_nav_items` にまとめ、PC とスマホで共通にする
+- [ ] まだ画面がない項目は押せない表示（`aria-disabled="true"`）にする。画面を作る ISSUE でリンクに変える（録音一覧 #13・アップロード #14・設定 #34・ログアウト #7）
+- [ ] 768px 未満はハンバーガーメニュー（Stimulus の `menu_controller.js`。✕・背景・Esc で閉じ、`aria-expanded` を切り替える）
+- [ ] フラッシュをトーストで表示（`aria-live="polite"`。notice は4秒で消え、alert は閉じるまで残す）
+- [ ] 色と文字はモックアップに合わせ、Tailwind の `@theme` に登録する
+- [ ] `root` は仮のトップページ（`HomeController#index`）にする。ログイン（#7）も録音一覧（#13）もまだないため、振り分けは #7・#13 で入れる
+- [ ] `rails new` が作った使わないファイル（`hello_controller.js`・PWA のファイル）を削除し、アイコンを KoeLog のロゴにする
 
-**完了条件:** PC とスマホでヘッダーが崩れず、メニューを開閉できること
+**完了条件:** PC とスマホでヘッダーが崩れず、メニューを開閉でき、フラッシュがトーストで表示されること
 
 ---
 
@@ -158,7 +161,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] 登録成功時の自動ログイン（`reset_session` してから `session[:user_id]`）
 - [ ] 初期の議事録プロンプト3つ（会議用・講義用・1on1 用）を作る処理は #35 で追加する
 
-**完了条件:** 許可したメールでだけアカウントを作れ、作成後に録音一覧（仮）へ遷移すること
+**完了条件:** 許可したメールでだけアカウントを作れ、作成後に仮のトップページ（#3 の root）へ遷移すること
 
 ---
 
@@ -170,7 +173,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] `current_user` / `logged_in?` / `require_login`（`redirect_to` パラメータつき）
 - [ ] `safe_redirect_path?`（`blank?` / `//` 始まり / `URI.parse` / `start_with?("/")` の4段階）
 - [ ] ログイン失敗は「メールアドレスまたはパスワードが違います」（どちらが違うかは言わない）・422
-- [ ] ログイン済みでログイン・アカウント作成を開いたら録音一覧へ
+- [ ] ログイン済みでログイン・アカウント作成を開いたら root へ（#13 で録音一覧に変える）
+- [ ] `root`（`HomeController#index`）の振り分け：未ログインならログイン画面へ、ログイン済みなら仮のトップページを表示（#13 で録音一覧へのリダイレクトに変える）
+- [ ] ヘッダー：未ログインのときはロゴだけにする（`logged_in?`）。「ログアウト」を `button_to`（`DELETE /logout`）にする（`header_nav_items`）
 
 **完了条件:** ログイン・ログアウトが動き、未ログイン時はログイン後に元のページへ戻ること
 
@@ -256,7 +261,8 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] `RecordingsController#index`（`current_user.recordings.order(created_at: :desc)`）
 - [ ] 状態バッジ・録音の長さ・録音日の表示・Empty State
-- [ ] ログイン後のリダイレクト先を録音一覧にする
+- [ ] ログイン後・アカウント作成後・ログイン済みでログイン画面を開いたときのリダイレクト先と、`root` の振り分け先（ログイン済み）を録音一覧にする。仮のトップページのビュー（`app/views/home/index.html.erb`）は削除する
+- [ ] ヘッダーの「録音一覧」をリンクにする（`header_nav_items` の path に `recordings_path`）
 - [ ] Bullet で N+1 を確認
 
 **完了条件:** 自分の録音だけが新しい順に表示されること
@@ -268,6 +274,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 **タスク:**
 - [ ] `RecordingsController#new / #create`
+- [ ] ヘッダーの「アップロード」をリンクにする（`header_nav_items` の path に `new_recording_path`）
 - [ ] 形式チェック（拡張子と、`Marcel` によるファイルの中身の判定の両方）・サイズ上限 600MB（VP-20 標準の MP3 128kbps で約10時間分）
 - [ ] Stimulus でファイル選択時の事前チェック・送信中の進捗（%）表示・二重送信防止
 - [ ] タイトル未入力時はファイル名（拡張子なし）を入れる
@@ -561,6 +568,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] Google・LINE の連携の追加・解除。**最後のログイン手段は解除させない**（`login_methods_count == 1` ならボタンを無効にし、サーバー側でも拒否）
 - [ ] 解除の確認は M-4 モーダル
 - [ ] 議事録プロンプトの設定（#36）へのリンク
+- [ ] ヘッダーの「設定」をリンクにする（`header_nav_items` の path に `settings_path`）
 
 **完了条件:** 連携の追加・解除とパスワード変更ができ、ログインできなくなる操作はできないこと
 
@@ -804,7 +812,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 **タスク:**
 - [ ] タップ領域 44px・入力欄 16px 以上（iPhone で拡大されないように）
-- [ ] スキップリンク・`aria-current`・フォーカスリング・進捗バーの `role="progressbar"`・モーダルのフォーカス管理と Esc で閉じる
+- [ ] スキップリンク・`aria-current`・フォーカスリング・進捗バーの `role="progressbar"`・モーダルとハンバーガーメニューのフォーカス管理（開いている間は中だけを Tab で移動）と Esc で閉じる
 - [ ] `docs/design/koelog_ui_sp.html` のモックアップと実際の画面を見比べる
 
 **完了条件:** スマホで全ページが操作でき、キーボードだけで主要操作ができること
