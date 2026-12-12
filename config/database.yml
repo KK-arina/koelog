@@ -25,7 +25,9 @@ test:
   <<: *local
   database: koelog_test
 
-# 本番は Render の環境変数 DATABASE_URL（Neon の直接の接続・-pooler なし）を使う。設定は #4
+# 本番は Render の環境変数 DATABASE_URL（Neon の直接の接続・-pooler なし）だけで接続先を決める
+# DB 名も URL の中のものを使う。-pooler を付けないのは、マイグレーションと GoodJob のアドバイザリーロックが失敗するため
+# ENV.fetch にしないのは、Docker のビルド中（assets:precompile）には DATABASE_URL がないため
 production:
   <<: *default
-  database: koelog_production
+  url: <%= ENV["DATABASE_URL"] %>

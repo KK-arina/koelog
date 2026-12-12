@@ -1,14 +1,20 @@
 #!/bin/bash -e
 
-# 前回コンテナが強制終了したときに残る server.pid を消す
+# 開発と本番で共用する entrypoint
+# 開発は docker-compose.yml の entrypoint、本番は Dockerfile の ENTRYPOINT から呼ばれる
+
+# 前回のコンテナが残した server.pid を消す
 # （残っていると「A server is already running」で Puma が起動しないため）
+# 本番の tmp/pids は毎回空なので、消しても何も起きない
 rm -f tmp/pids/server.pid
 
-# 本番の Dockerfile（CMD ["./bin/thrust", "./bin/rails", "server"]）から起動したときだけ DB を準備する
-# 開発（bin/dev）ではこの条件に当てはまらないので、何もしない
-# #4 で db:prepare を db:migrate に変える（Neon は CREATE DATABASE の権限がないため）
+# 本番だけ：Dockerfile の CMD（./bin/rails server）で起動するときに、マイグレーションを流す
+# 開発（bin/dev）はこの条件に当てはまらないので、何もしない
+# db:prepare ではなく db:migrate にする（Neon には CREATE DATABASE の権限がないため）
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
+  ./bin/rails db:migrate
 fi
 
+# exec でこのシェルを置き換え、Puma を PID 1 にする
+# （Render が止めるときのシグナルを Puma が直接受け取り、きれいに終われるようにするため）
 exec "${@}"
