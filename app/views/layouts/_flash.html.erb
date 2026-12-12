@@ -1,0 +1,13 @@
+<%# フラッシュをトーストで表示する。aria-live="polite" なので、読み上げソフトは今の読み上げが終わってから読む %>
+<%# #26 のコピー完了などは、JavaScript でこの領域（id="toasts"）にトーストを足す %>
+<div id="toasts" class="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex flex-col items-center gap-2 md:inset-x-auto md:top-[68px] md:right-5 md:bottom-auto md:items-end" role="status" aria-live="polite">
+  <% flash.each do |type, message| %>
+    <% alert = type.to_s == "alert" %>
+    <div class="pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-[10px] py-1.5 pr-1.5 pl-3.5 text-[13px] text-white shadow-lg md:w-auto md:rounded-lg md:text-xs <%= alert ? "bg-red-700" : "bg-brand-dark" %>" data-controller="toast" data-toast-dismiss-after-value="<%= alert ? 0 : 4000 %>" data-turbo-temporary>
+      <p class="flex-1 py-1 leading-relaxed"><%= message %></p>
+      <button type="button" class="flex size-9 shrink-0 items-center justify-center rounded opacity-80 hover:opacity-100" aria-label="閉じる" data-action="toast#dismiss">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+  <% end %>
+</div>
