@@ -1,0 +1,42 @@
+<%# 共通ヘッダー。768px 以上は横並びのメニュー、768px 未満はハンバーガーメニュー（menu_controller.js） %>
+<%# #7 で、未ログインのときはロゴだけにする（logged_in? で分ける） %>
+<header class="sticky top-0 z-30 border-b border-slate-200 bg-white" data-controller="menu">
+  <div class="mx-auto flex h-12 max-w-5xl items-center justify-between gap-3 px-4 md:h-[54px] md:px-5">
+    <%= link_to root_path, class: "flex items-center gap-1.5 text-[17px] font-black tracking-tight text-brand md:text-[19px]" do %>
+      <span class="inline-flex h-[18px] items-center gap-0.5" aria-hidden="true">
+        <span class="block h-1.5 w-[3px] rounded-sm bg-brand-accent"></span>
+        <span class="block h-3.5 w-[3px] rounded-sm bg-brand-accent"></span>
+        <span class="block h-[18px] w-[3px] rounded-sm bg-brand-accent"></span>
+        <span class="block h-2.5 w-[3px] rounded-sm bg-brand-accent"></span>
+        <span class="block h-[5px] w-[3px] rounded-sm bg-brand-accent"></span>
+      </span>
+      KoeLog
+    <% end %>
+
+    <nav class="hidden md:block" aria-label="メインメニュー">
+      <ul class="flex items-center gap-[18px]">
+        <% header_nav_items.each do |item| %>
+          <li><%= header_nav_link(item, base_class: "text-sm") %></li>
+        <% end %>
+      </ul>
+    </nav>
+
+    <button type="button" class="flex size-11 items-center justify-center rounded-lg text-xl text-slate-700 md:hidden" aria-label="メニューを開く" aria-expanded="false" aria-controls="mobile-menu" data-menu-target="button" data-action="menu#open">
+      <span aria-hidden="true">☰</span>
+    </button>
+  </div>
+
+  <div id="mobile-menu" class="fixed inset-0 z-50 md:hidden" hidden data-menu-target="panel" data-action="keydown.esc@window->menu#close">
+    <div class="absolute inset-0 bg-slate-900/45" data-action="click->menu#close"></div>
+    <nav class="absolute inset-y-0 right-0 w-[72%] max-w-xs bg-white px-[18px] pt-14 pb-5 shadow-2xl" aria-label="メインメニュー（スマホ）">
+      <button type="button" class="absolute top-2.5 right-3 flex size-11 items-center justify-center text-2xl text-slate-500" aria-label="メニューを閉じる" data-menu-target="close" data-action="menu#close">
+        <span aria-hidden="true">✕</span>
+      </button>
+      <ul>
+        <% header_nav_items.each do |item| %>
+          <li class="border-b border-slate-100"><%= header_nav_link(item, base_class: "block px-1.5 py-3.5 text-[15px] font-bold") %></li>
+        <% end %>
+      </ul>
+    </nav>
+  </div>
+</header>

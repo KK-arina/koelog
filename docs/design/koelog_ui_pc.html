@@ -96,30 +96,15 @@
     .menu { position: absolute; top: 100%; left: 0; margin-top: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.14); min-width: 170px; z-index: 5; overflow: hidden; }
     .menu div { padding: 9px 12px; font-size: 12px; border-bottom: 1px solid #f1f5f9; }
     .menu div:last-child { border-bottom: none; }
-    .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12px; }
-    .kv dt { color: #64748b; } .kv dd { font-weight: 600; }
 
     /* モーダル */
     .overlay { position: absolute; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
     .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 400px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.28); border-top: 5px solid #dc2626; }
     .blur { filter: blur(1.5px); opacity: .7; }
 
-    /* LP */
-    .hero { text-align: center; padding: 30px 10px 22px; }
-    .hero h2 { font-size: 32px; font-weight: 900; line-height: 1.25; margin-bottom: 10px; color: #134e4a; }
-    .hero p { color: #475569; font-size: 14px; margin-bottom: 20px; line-height: 1.7; }
-    .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
-    .how .card { text-align: left; margin: 0; }
-    .how .n { width: 24px; height: 24px; border-radius: 50%; background: #0f766e; color: #fff; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 6px; }
-    .how h4 { font-size: 13px; margin-bottom: 4px; }
-    .how p { font-size: 11.5px; color: #64748b; line-height: 1.6; }
-    .footer-links { display: flex; justify-content: center; gap: 16px; font-size: 11px; margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; color: #0f766e; }
-    .consent { display: flex; gap: 8px; align-items: flex-start; padding: 11px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; margin-bottom: 12px; font-size: 12px; color: #92400e; line-height: 1.6; }
-    .consent a { color: #0f766e; text-decoration: underline; }
+    /* エラーページ */
     .err-page { text-align: center; padding: 60px 20px; }
     .err-page .code { font-size: 56px; font-weight: 900; color: #0f766e; line-height: 1; }
-    .doc { font-size: 12.5px; line-height: 1.8; color: #334155; }
-    .doc h3 { font-size: 14px; margin: 12px 0 4px; color: #134e4a; }
 
     /* 追加：検索・話者・設定・プロンプト */
     .search { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -264,7 +249,7 @@
   </div>
 </div>
 
-<!-- 04 Empty -->
+<!-- 03 録音一覧（録音0件） -->
 <div class="browser-frame">
   <div class="browser-toolbar"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>03. 録音一覧（録音0件・作成直後）</span><span class="url">/recordings</span></div>
   <div class="app-header">
@@ -299,7 +284,7 @@
   </div>
 </div>
 
-<!-- 05 送信中・エラー -->
+<!-- 04 アップロード（送信中・検証エラー） -->
 <div class="browser-frame">
   <div class="browser-toolbar"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>04. アップロード（送信中 / 検証エラー）</span><span class="url">/recordings/new</span></div>
   <div class="app-header">
@@ -325,7 +310,7 @@
   </div>
 </div>
 
-<!-- 06-A 処理中 -->
+<!-- 05-A 処理中 -->
 <div class="browser-frame">
   <div class="browser-toolbar"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>05-A. 録音詳細（処理中）</span><span class="url">/recordings/12</span></div>
   <div class="app-header">
@@ -346,7 +331,7 @@
   </div>
 </div>
 
-<!-- 06-A 無料枠待ち -->
+<!-- 05-A 無料枠待ち -->
 <div class="browser-frame">
   <div class="browser-toolbar"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>05-A. 録音詳細（無料枠の上限で待機中）</span><span class="url">/recordings/14</span></div>
   <div class="app-header">
@@ -419,7 +404,7 @@
   </div>
 </div>
 
-<!-- 06-C 失敗 -->
+<!-- 05-C 失敗 -->
 <div class="browser-frame">
   <div class="browser-toolbar"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>05-C. 録音詳細（失敗）</span><span class="url">/recordings/7</span></div>
   <div class="app-header">
@@ -440,7 +425,7 @@
   </div>
 </div>
 
-<!-- 07 編集 -->
+<!-- 06 テキスト編集 -->
 <div class="browser-frame">
   <div class="browser-toolbar"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>06. テキスト編集</span><span class="url">/recordings/9/edit</span></div>
   <div class="app-header">
@@ -580,7 +565,7 @@
   </div>
 </div>
 
-<!-- 11 / 12 -->
+<!-- 10 / 11 エラーページ -->
 <div class="browser-frame" style="min-height:420px;">
   <div class="browser-toolbar"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>10 / 11. エラーページ（404 を表示）</span><span class="url">/recordings/999</span></div>
   <div class="app-header"><div class="logo"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span>KoeLog</div><div class="nav"><span>録音一覧</span><span>アップロード</span><span>設定</span><span>ログアウト</span></div></div>

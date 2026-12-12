@@ -36,11 +36,9 @@
     .table-header { background: #0f766e; color: #fff; padding: 11px 14px; font-weight: 700; font-size: 16px; font-family: "SFMono-Regular", Consolas, monospace; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .table-header .jp { font-family: -apple-system, sans-serif; font-size: 12px; font-weight: 400; opacity: .9; }
     .table.auth { border-color: #6366f1; } .table.auth .table-header { background: #6366f1; }
-    .table.future { border: 2px dashed #94a3b8; } .table.future .table-header { background: #64748b; }
     .tag { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 700; white-space: nowrap; }
     .tag-mvp { background: #ccfbf1; color: #115e59; }
     .tag-ready { background: #e0e7ff; color: #3730a3; }
-    .tag-future { background: #f1f5f9; color: #475569; }
     .tag-new { background: #fef3c7; color: #92400e; font-size: 9px; padding: 1px 6px; border-radius: 3px; font-weight: 700; margin-left: 4px; font-family: -apple-system, sans-serif; }
     .field { padding: 7px 14px; border-bottom: 1px solid #f1f5f9; font-size: 12px; display: grid; grid-template-columns: 190px 110px 1fr; gap: 8px; align-items: start; }
     .field:nth-child(even) { background: #fcfdfd; }
@@ -271,7 +269,7 @@
       <div class="relationship-item"><strong>User</strong> <code>has_many :prompt_templates, -&gt; { order(:position) }, dependent: :delete_all</code></div>
       <div class="relationship-item"><strong>PromptTemplate</strong> <code>belongs_to :user</code></div>
       <div class="relationship-item"><strong>UserIdentity</strong> <code>belongs_to :user</code></div>
-      <div class="relationship-item"><strong>Recording</strong> <code>belongs_to :user</code> ／ <code>after_destroy_commit :purge_tmp_audio</code></div>
+      <div class="relationship-item"><strong>Recording</strong> <code>belongs_to :user</code> ／ <code>after_destroy_commit :purge_tmp_audio!</code></div>
       <div class="relationship-item"><strong>Recording</strong> <code>has_many :transcription_chunks, -&gt; { order(:position) }, dependent: :delete_all</code></div>
       <div class="relationship-item"><strong>TranscriptionChunk</strong> <code>belongs_to :recording</code></div>
     </div>
@@ -301,7 +299,7 @@
     <ul>
       <li><strong>音声は一時保存だけ。</strong> <code>tmp/recordings/{id}/</code> に置き、完了・失敗・削除のいずれでも消す（<code>audio_purged_at</code> に記録）。ディスクに置くのは元ファイルと処理中のチャンク1つだけ。</li>
       <li><strong>API のエラー本文やファイルの中身は保存しない。</strong> <code>error_code</code> だけを保存し、画面の文言は <code>error_code</code> から作る（technical-notes 77・220）。</li>
-      <li><strong>API 利用量の専用テーブルは作らない。</strong> <code>SUM(duration_seconds) WHERE transcribed_at &gt;= 24時間前</code> で計算するので、日付が変わったときにリセットする cron が要らない（Render 無料プランではスリープ中に cron が動かない。technical-notes 176）。</li>
+      <li><strong>API 利用量の専用テーブルは作らない。</strong> <code>SUM(duration_seconds) WHERE engine = groq AND transcribed_at &gt;= 24時間前</code> で計算するので、日付が変わったときにリセットする cron が要らない（Render 無料プランではスリープ中に cron が動かない。technical-notes 176）。</li>
       <li><strong>segments は jsonb にまとめる。</strong> 2時間の録音で約1,000件になる発言を別テーブルにしても行数が増えるだけで、検索の予定もない。<code>default: [], null: false</code> を必ず付ける（technical-notes 151）。</li>
       <li><strong>engine をチャンクごとに持つ。</strong> 話者識別モードの途中で Gemini の無料枠を使い切ったら、残りのチャンクを Groq に切り替えて続ける（録音を失敗にしない）。Groq の利用量の計算からも Gemini のチャンクを外せる。</li>
       <li><strong>話者名の変更。</strong> 全文を編集していなければ segments から作り直す。編集済みなら、行頭の「話者1：」だけを新しい名前に置き換える。</li>

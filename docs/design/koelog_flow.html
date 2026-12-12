@@ -31,7 +31,7 @@
     th { background: #0f766e; color: #fff; font-weight: 700; white-space: nowrap; }
     tr:nth-child(even) td { background: #f8fafc; }
     .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #fff; vertical-align: 2px; }
-    .b-public { background: #64748b; } .b-auth { background: #0f766e; } .b-auto { background: #6366f1; } .b-future { background: #f59e0b; color: #1e293b; }
+    .b-public { background: #64748b; } .b-auth { background: #0f766e; }
     .st { padding: 2px 8px; border-radius: 10px; font-weight: 700; font-size: 11px; white-space: nowrap; }
     .st-gray { background: #e2e8f0; color: #334155; } .st-amber { background: #fef3c7; color: #92400e; } .st-blue { background: #dbeafe; color: #1e40af; } .st-green { background: #dcfce7; color: #166534; } .st-red { background: #fee2e2; color: #991b1b; }
     ul { margin: 8px 0; padding-left: 22px; } li { margin: 4px 0; font-size: 13px; }
@@ -86,7 +86,7 @@
     <tr><th>区分</th><th>対象</th><th>動き</th></tr>
     <tr><td>未ログインで閲覧可</td><td>01 ログイン / 02 アカウント作成</td><td>そのまま表示</td></tr>
     <tr><td>ログイン必須</td><td>上記以外すべて</td><td><code>/login?redirect_to={path}</code> へリダイレクトし、ログイン後に元のページへ戻す</td></tr>
-    <tr><td><code>/</code> を開いた</td><td>—</td><td>未ログインなら 01、ログイン済みなら 03</td></tr>
+    <tr><td><code>/</code> を開いた</td><td>—</td><td>未ログインなら 01、ログイン済みなら 03（振り分けは #7・#13 で入れる。それまでは仮のトップページ）</td></tr>
     <tr><td>ログイン済みで 01・02 を開いた</td><td>—</td><td>03 録音一覧へリダイレクト</td></tr>
   </table></div>
 
@@ -238,6 +238,7 @@
     <tr><td>ログイン済み（PC）</td><td>ロゴ（→ 03）/ 録音一覧 / アップロード / 設定 / ログアウト</td></tr>
     <tr><td>スマホ（768px 未満）</td><td>ロゴ＋ハンバーガーメニュー（録音一覧 / アップロード / 設定 / ログアウト）</td></tr>
   </table></div>
+  <div class="alert alert-info">まだ画面がない項目は押せない表示（<code>aria-disabled</code>）にし、画面を作る ISSUE でリンクに変える（録音一覧 #13・アップロード #14・設定 #34・ログアウト #7）。</div>
 
   <h1 id="flows">🔄 全フロー一覧（フロー1〜10）</h1>
 
