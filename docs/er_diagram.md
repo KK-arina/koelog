@@ -119,7 +119,7 @@ erDiagram
 <br>
 
 **インデックス:** `UNIQUE (email)`<br>
-**バリデーション:** name 必須・50文字以内 / email 必須・形式・一意・`ALLOWED_EMAILS` に入っていること（`normalizes` で小文字にしてから保存するので、大文字と小文字の違いでは重複しない）/ password は /signup で作るときは必須・8文字以上（作成時と変更時のみ）。`has_secure_password validations: false` にして、必要な検証を自分で書く
+**バリデーション:** name 必須・50文字以内 / email 必須・255文字以内・形式・一意（`normalizes` で前後の空白を除いて小文字にしてから保存するので、大文字と小文字の違いでは重複しない）・`ALLOWED_EMAILS` に入っていること（`AllowedEmail.allowed?`。作るときとメールを変えるときだけ調べるので、あとで許可リストから外しても名前などの変更は失敗しない）/ password は /signup（`save(context: :signup)`）とパスワードの変更・設定（`context: :password_change`、#34）だけ必須。Google で作るとき（#32）は context を付けないので、パスワードなしで作れる。パスワードを入れたとき（作成時と変更時）だけ、8文字以上・72バイト以内（bcrypt の上限。日本語は1文字3バイト）・確認用と一致を調べる。`has_secure_password validations: false, reset_token: false` にして、必要な検証を自分で書く（`validations: false` では72バイトの検証も止まる。パスワード再設定は作らないので、再設定のトークンも付けない）
 
 <br>
 
@@ -151,7 +151,8 @@ erDiagram
 <br>
 
 **インデックス:** `UNIQUE (provider, uid)` / `UNIQUE (user_id, provider)`（1人につき各サービス1つまで）<br>
-`UNIQUE (user_id, provider)` の先頭列が `user_id` なので、`t.references :user` に `index: false` を付ける
+`UNIQUE (user_id, provider)` の先頭列が `user_id` なので、`t.references :user` に `index: false` を付ける<br>
+**バリデーション:** provider は `google_oauth2` / `line_v2_1` のどちらか・uid 必須・255文字以内。DB の2つの UNIQUE と同じ条件をモデルでも調べ、DB の例外ではなく日本語のエラーで返す
 
 <br>
 

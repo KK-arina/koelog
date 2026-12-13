@@ -144,7 +144,8 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 **タスク:**
 - [ ] マイグレーション（name / email / password_digest）。email は NOT NULL・`UNIQUE(email)`、password_digest は NULL 可（Google で作ったアカウントにはパスワードがない）
-- [ ] `has_secure_password validations: false`・`normalizes :email, with: ->(email) { email.strip.downcase }`（保存するときと `find_by(email:)` で探すときの両方で小文字にする）・email は常に必須、password は /signup で作るときだけ必須にするバリデーション
+- [ ] `has_secure_password validations: false, reset_token: false`（パスワード再設定は作らないので、再設定のトークンも付けない）・`normalizes :email, with: ->(email) { email.strip.downcase }`（保存するときと `find_by(email:)` で探すときの両方で小文字にする）・email は常に必須。password は /signup（`context: :signup`）とパスワードの変更・設定（`context: :password_change`、#34）だけ必須。入れたときだけ 8文字以上・72バイト以内（bcrypt の上限。`validations: false` では Rails の検証も止まるため自分で書く）・確認用と一致
+- [ ] `AllowedEmail.allowed?(email)`（`ENV.fetch("ALLOWED_EMAILS", "")` を小文字にして比較。空なら誰も登録できない）と、User の「`ALLOWED_EMAILS` に入っていること」の検証（作るときとメールを変えるときだけ。#6・#32・#34 のどの道でも、同じ1か所で止める）
 - [ ] `user_identities` テーブルと `UserIdentity` モデル（`UNIQUE(provider, uid)`・`UNIQUE(user_id, provider)`・`t.references :user, index: false`）
 - [ ] `User#login_methods_count`（パスワードの有無＋連携の数。#34 で「最後のログイン手段は解除させない」に使う）
 - [ ] フィクスチャの確認・モデルテスト
@@ -159,7 +160,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **説明:** 自分用のアプリなので、環境変数 `ALLOWED_EMAILS`（カンマ区切り）に書いたメールアドレスだけがアカウントを作れるようにする。Groq の無料枠はアプリ全体で共有のため、他の人に使われないようにする意味もある。
 
 **タスク:**
-- [ ] `AllowedEmail.allowed?(email)`（`ENV.fetch("ALLOWED_EMAILS", "")` を小文字にして比較。空なら誰も登録できない）
+- [ ] 許可リストの確認は、#5 で作った User の検証（`AllowedEmail.allowed?`）を使う。保存は `user.save(context: :signup)`（パスワードを必須にするため）
 - [ ] `UsersController#new / #create`（`/signup`）。許可されていないメールは「このメールアドレスでは登録できません」（許可リストの中身は画面に出さない）
 - [ ] 登録成功時の自動ログイン（`reset_session` してから `session[:user_id]`）
 - [ ] 初期の議事録プロンプト3つ（会議用・講義用・1on1 用）を作る処理は #35 で追加する
