@@ -119,7 +119,7 @@
       <div class="rel-box sub">prompt_templates<small>議事録プロンプト（users 1 : 多）</small></div>
     </div>
     <div class="rel-arrow"><span>⟶</span>1 : 多</div>
-    <div class="rel-box">transcription_chunks<small>10分ごとの分割</small></div>
+    <div class="rel-box">transcription_chunks<small>10分（話者識別は30分）ごとの分割</small></div>
   </div>
 
   <!-- ① 認証 -->
@@ -135,7 +135,7 @@
         <div class="field"><span class="field-name">password_digest<span class="null">NULL可</span></span><span class="field-type">string</span><span class="field-desc"><code>has_secure_password</code>（bcrypt）。Google だけで作った人は NULL</span></div>
         <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
         <div class="constraint-note">※ UNIQUE (email)</div>
-        <div class="point-note">バリデーション：name 必須・50文字以内 ／ email 必須・形式・一意・許可リストに入っていること（<code>normalizes</code> で小文字にしてから保存するので、大文字と小文字の違いでは重複しない） ／ password は /signup で作るときは必須・8文字以上（作成時と変更時のみ）。<code>has_secure_password validations: false</code> にして必要な検証を自分で書く。</div>
+        <div class="point-note">バリデーション：name 必須・50文字以内 ／ email 必須・255文字以内・形式・一意（<code>normalizes</code> で前後の空白を除いて小文字にしてから保存するので、大文字と小文字の違いでは重複しない）・許可リストに入っていること（<code>AllowedEmail.allowed?</code>。作るときとメールを変えるときだけ調べる） ／ password は /signup（<code>context: :signup</code>）とパスワードの変更・設定（<code>context: :password_change</code>）だけ必須。入れたときだけ 8文字以上・72バイト以内（bcrypt の上限）・確認用と一致を調べる。<code>has_secure_password validations: false, reset_token: false</code> にして必要な検証を自分で書く（パスワード再設定は作らないので、再設定のトークンも付けない）。</div>
       </div>
     </div>
 
@@ -149,7 +149,7 @@
         <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
         <div class="constraint-note">※ UNIQUE (provider, uid)</div>
         <div class="constraint-note">※ UNIQUE (user_id, provider) — 1人につき各サービス1つまで</div>
-        <div class="point-note">HabitFlow は users.provider / users.uid の列で持っていたため、1人が Google と LINE の両方を紐付けられなかった。別テーブルにして、1つのアカウントにメール・Google・LINE をすべて紐付けられるようにする。<b>Google</b>：連携済み、または <code>email_verified</code> が true で許可リストのメールなら、同じメールのアカウントに連携してログイン（なければ作成）。<b>LINE</b>：設定画面で連携済みのときだけログイン。新しいアカウントは作らず、自動で統合もしない。<b>最後のログイン手段は解除できない。</b></div>
+        <div class="point-note">バリデーション：provider は <code>google_oauth2</code> / <code>line_v2_1</code> のどちらか・uid 必須・255文字以内（DB の2つの UNIQUE と同じ条件もモデルで調べ、日本語のエラーで返す）。HabitFlow は users.provider / users.uid の列で持っていたため、1人が Google と LINE の両方を紐付けられなかった。別テーブルにして、1つのアカウントにメール・Google・LINE をすべて紐付けられるようにする。<b>Google</b>：連携済み、または <code>email_verified</code> が true で許可リストのメールなら、同じメールのアカウントに連携してログイン（なければ作成）。<b>LINE</b>：設定画面で連携済みのときだけログイン。新しいアカウントは作らず、自動で統合もしない。<b>最後のログイン手段は解除できない。</b></div>
       </div>
     </div>
 

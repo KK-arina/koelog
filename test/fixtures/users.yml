@@ -1,0 +1,10 @@
+# パスワードは "password123"。cost を最小にしてテストを速くする
+mahi:
+  name: まーひー
+  email: mahi@example.com
+  password_digest: <%= BCrypt::Password.create("password123", cost: BCrypt::Engine::MIN_COST) %>
+
+# Google だけで作ったアカウント（パスワードなし）
+google_only:
+  name: グーグルだけの人
+  email: google-only@example.com

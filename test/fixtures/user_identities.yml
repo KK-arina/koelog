@@ -1,0 +1,14 @@
+mahi_google:
+  user: mahi
+  provider: google_oauth2
+  uid: "100000000000000000001"
+
+mahi_line:
+  user: mahi
+  provider: line_v2_1
+  uid: "U00000000000000000000000000000001"
+
+google_only_google:
+  user: google_only
+  provider: google_oauth2
+  uid: "100000000000000000002"

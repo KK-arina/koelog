@@ -10,6 +10,13 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Add more helper methods to be used by all tests here...
+    # ALLOWED_EMAILS をブロックの中だけ書き換え、終わったら元に戻す（nil なら未設定にする）
+    def with_allowed_emails(value)
+      original = ENV["ALLOWED_EMAILS"]
+      ENV["ALLOWED_EMAILS"] = value
+      yield
+    ensure
+      ENV["ALLOWED_EMAILS"] = original
+    end
   end
 end
