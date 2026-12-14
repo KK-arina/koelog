@@ -1,0 +1,23 @@
+<% content_for :title, "アカウント作成 | KoeLog" %>
+
+<%# アカウント作成（#6）。画面は docs/screen_flow.md の 02、モックアップは koelog_ui_pc.html・koelog_ui_sp.html の 02 %>
+<%# 許可リスト（ALLOWED_EMAILS）の中身は画面に出さない。「ログインはこちら」のリンクは #7 で足す %>
+<section class="mx-auto max-w-[400px] pt-2 md:pt-4">
+  <h1 class="mb-4 text-center text-xl font-extrabold text-slate-800">アカウント作成</h1>
+
+  <% if @user.errors.any? %>
+    <%# 許可されていないメールかどうかは、文言ではなくエラーの種類（:not_allowed）で分ける %>
+    <div class="mb-3.5 rounded-lg border-l-4 border-red-500 bg-red-50 px-3.5 py-2.5 text-sm leading-relaxed text-red-800" role="alert">
+      <%= @user.errors.of_kind?(:email, :not_allowed) ? "このメールアドレスでは登録できません。" : "入力内容を確認してください。" %>
+    </div>
+  <% end %>
+
+  <%= form_with model: @user, url: signup_path do |form| %>
+    <%= render "shared/form_field", form: form, attribute: :name, type: :text_field, required: true, hint: "50文字まで", html: { maxlength: 50 } %>
+    <%= render "shared/form_field", form: form, attribute: :email, type: :email_field, required: true, hint: "許可されたメールアドレスだけ登録できます", html: { autocomplete: "email", maxlength: 255 } %>
+    <%= render "shared/form_field", form: form, attribute: :password, type: :password_field, required: true, hint: "8文字以上", html: { autocomplete: "new-password" } %>
+    <%= render "shared/form_field", form: form, attribute: :password_confirmation, type: :password_field, required: true, html: { autocomplete: "new-password" } %>
+
+    <%= form.submit "作成する", class: "mt-1 w-full cursor-pointer rounded-lg bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brand-dark", data: { turbo_submits_with: "作成しています…" } %>
+  <% end %>
+</section>

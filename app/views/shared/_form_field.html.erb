@@ -1,0 +1,23 @@
+<%# locals: (form:, attribute:, type:, required: false, hint: nil, html: {}) -%>
+<%# フォームの入力欄1つ（ラベル・入力欄・案内・エラー文）。#6 のアカウント作成・#7 のログイン・#34 の設定で使う %>
+<%# type は :text_field / :email_field / :password_field。html は入力欄に足す属性（autocomplete・maxlength など） %>
+<%# エラー文と案内は aria-describedby で入力欄と結び、読み上げソフトでも、どの欄のエラーかが分かるようにする %>
+<% errors = form.object.errors.full_messages_for(attribute) %>
+<% field_id = form.field_id(attribute) %>
+<% hint_id = "#{field_id}_hint" %>
+<% error_id = "#{field_id}_error" %>
+<% describedby = [ (hint_id if hint), (error_id if errors.any?) ].compact.join(" ").presence %>
+<% input_color = errors.any? ? "border-red-400 bg-red-50" : "border-slate-300 bg-white" %>
+<div class="mb-3.5">
+  <%= form.label attribute, class: "mb-1.5 block text-xs font-bold text-slate-600" do %>
+    <%= form.object.class.human_attribute_name(attribute) %><% if required %><span class="ml-0.5 text-red-600" aria-hidden="true">*</span><% end %>
+  <% end %>
+  <%# iPhone で入力時に拡大されないよう、スマホは 16px（text-base）にする %>
+  <%= form.public_send(type, attribute, **html, required: required, aria: { invalid: (errors.any? ? "true" : nil), describedby: describedby }, class: "w-full rounded-lg border px-3 py-2.5 text-base text-slate-800 focus:border-brand focus:outline-2 focus:outline-brand/30 md:text-sm #{input_color}") %>
+  <% if hint %>
+    <p id="<%= hint_id %>" class="mt-1 text-xs text-slate-500"><%= hint %></p>
+  <% end %>
+  <% if errors.any? %>
+    <p id="<%= error_id %>" class="mt-1 text-xs text-red-700"><%= errors.join("、") %></p>
+  <% end %>
+</div>
