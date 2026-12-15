@@ -9,7 +9,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     post signup_path, params: { user: VALID_PARAMS.merge(overrides) }
   end
 
-  test "アカウント作成の画面に、4つの入力欄と送信先 /signup がある" do
+  test "アカウント作成の画面に、4つの入力欄と送信先 /signup と、ログイン画面へのリンクがある" do
     get signup_path
 
     assert_response :success
@@ -22,6 +22,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "#user_email_hint", "許可されたメールアドレスだけ登録できます"
     assert_select "[role=alert]", count: 0
+    assert_select "a[href=?]", login_path, text: "ログインはこちら"
   end
 
   test "許可したメールなら、アカウントを作ってログインした状態で仮のトップページへ移る" do
@@ -35,6 +36,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
 
     follow_redirect!
+    assert_response :success
     assert_select "#toasts", text: /アカウントを作成しました/
   end
 
@@ -118,14 +120,19 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
-  private
+  test "ログイン済みでアカウント作成を開くと、トップページへ移る" do
+    log_in_as(users(:mahi))
 
-  # CSRF の確認をブロックの中だけ入れ、終わったら元に戻す
-  def with_forgery_protection
-    original = ActionController::Base.allow_forgery_protection
-    ActionController::Base.allow_forgery_protection = true
-    yield
-  ensure
-    ActionController::Base.allow_forgery_protection = original
+    get signup_path
+    assert_redirected_to root_path
+  end
+
+  test "ログイン済みでアカウント作成を送っても、作らずにトップページへ移る" do
+    log_in_as(users(:mahi))
+
+    with_allowed_emails("new-user@example.com") do
+      assert_no_difference("User.count") { post_signup }
+    end
+    assert_redirected_to root_path
   end
 end

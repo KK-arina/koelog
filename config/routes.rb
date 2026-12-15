@@ -6,6 +6,12 @@ Rails.application.routes.draw do
   get "signup" => "users#new", as: :signup
   post "signup" => "users#create"
 
-  # 仮のトップページ（#3）。#7 で、未ログインならログイン画面・ログイン済みなら録音一覧に振り分ける
+  # ログイン・ログアウト（#7）。送信先も /login にする（理由は /signup と同じ）
+  get "login" => "sessions#new", as: :login
+  post "login" => "sessions#create"
+  delete "logout" => "sessions#destroy", as: :logout
+
+  # 未ログインなら Authentication#require_login でログイン画面へ移る（#7）。
+  # ログイン済みなら仮のトップページを表示する（#13 で録音一覧へ移す）
   root "home#index"
 end

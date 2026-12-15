@@ -18,5 +18,28 @@ module ActiveSupport
     ensure
       ENV["ALLOWED_EMAILS"] = original
     end
+
+    # CSRF の確認をブロックの中だけ入れ、終わったら元に戻す。
+    # テスト環境は CSRF の確認が切ってあり、画面を開いてもセッションが作られない（セッション ID が空のまま）。
+    # 「ログイン・アカウント作成のあとにセッションを作り直す」テストを、本番と同じ流れで確かめるために使う
+    def with_forgery_protection
+      original = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      yield
+    ensure
+      ActionController::Base.allow_forgery_protection = original
+    end
+  end
+end
+
+module ActionDispatch
+  class IntegrationTest
+    # test/fixtures/users.yml の users(:mahi) のパスワード
+    FIXTURE_PASSWORD = "password123"
+
+    # ログイン画面から送ってログインする（本番と同じ道を通す）
+    def log_in_as(user, password: FIXTURE_PASSWORD)
+      post login_path, params: { session: { email: user.email, password: password } }
+    end
   end
 end
