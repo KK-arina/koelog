@@ -1,4 +1,13 @@
 ja:
+  activemodel:
+    attributes:
+      login_form:
+        email: メールアドレス
+        password: パスワード
+    errors:
+      models:
+        login_form:
+          login_failed: メールアドレスまたはパスワードが違います
   activerecord:
     models:
       user: ユーザー

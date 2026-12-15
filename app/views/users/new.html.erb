@@ -1,7 +1,7 @@
 <% content_for :title, "アカウント作成 | KoeLog" %>
 
 <%# アカウント作成（#6）。画面は docs/screen_flow.md の 02、モックアップは koelog_ui_pc.html・koelog_ui_sp.html の 02 %>
-<%# 許可リスト（ALLOWED_EMAILS）の中身は画面に出さない。「ログインはこちら」のリンクは #7 で足す %>
+<%# 許可リスト（ALLOWED_EMAILS）の中身は画面に出さない %>
 <section class="mx-auto max-w-[400px] pt-2 md:pt-4">
   <h1 class="mb-4 text-center text-xl font-extrabold text-slate-800">アカウント作成</h1>
 
@@ -20,4 +20,8 @@
 
     <%= form.submit "作成する", class: "mt-1 w-full cursor-pointer rounded-lg bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brand-dark", data: { turbo_submits_with: "作成しています…" } %>
   <% end %>
+
+  <p class="mt-3 text-center text-[13px]">
+    <%= link_to "ログインはこちら", login_path, class: "inline-block py-2 text-brand underline hover:text-brand-dark" %>
+  </p>
 </section>

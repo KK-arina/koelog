@@ -1,14 +1,26 @@
 require "test_helper"
 
 class ApplicationHelperTest < ActionView::TestCase
-  test "メニューは4項目で、今はすべて押せない表示" do
+  test "メニューは4項目で、録音一覧・アップロード・設定は、まだ画面がないので押せない表示" do
     assert_equal [ "録音一覧", "アップロード", "設定", "ログアウト" ], header_nav_items.map { |item| item[:label] }
 
-    header_nav_items.each do |item|
+    header_nav_items.first(3).each do |item|
       html = header_nav_link(item, base_class: "text-sm")
       assert_includes html, 'aria-disabled="true"'
       assert_not_includes html, "<a "
     end
+  end
+
+  test "ログアウトはリンクではなく、DELETE /logout のボタンを赤で表示する" do
+    item = header_nav_items.find { |nav_item| nav_item[:label] == "ログアウト" }
+    html = header_nav_link(item, base_class: "text-sm")
+
+    assert_includes html, 'action="/logout"'
+    assert_includes html, 'name="_method" value="delete"'
+    assert_includes html, "<button"
+    assert_includes html, "text-red-700"
+    assert_not_includes html, "<a "
+    assert_not_includes html, "aria-disabled"
   end
 
   test "path がある項目はリンクになり、今のページなら aria-current=page が付く" do
