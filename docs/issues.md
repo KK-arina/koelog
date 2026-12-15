@@ -175,7 +175,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] `SessionsController`（`/login`・`DELETE /logout`）
 - [ ] `current_user` / `logged_in?` / `require_login`（`redirect_to` パラメータつき）
-- [ ] `safe_redirect_path?`（`blank?` / `//` 始まり / `URI.parse` / `start_with?("/")` の4段階）
+- [ ] `safe_redirect_path?`（`blank?`・文字列でない / `//` 始まり / `\`（ブラウザは `/\` を `//` と同じに扱う）と制御文字 / `URI.parse` で scheme・host がない / `start_with?("/")`）
 - [ ] ログイン失敗は「メールアドレスまたはパスワードが違います」（どちらが違うかは言わない）・422
 - [ ] ログイン済みでログイン・アカウント作成を開いたら root へ（#13 で録音一覧に変える）
 - [ ] `root`（`HomeController#index`）の振り分け：未ログインならログイン画面へ、ログイン済みなら仮のトップページを表示（#13 で録音一覧へのリダイレクトに変える）
@@ -542,6 +542,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 **タスク:**
 - [ ] `omniauth-google-oauth2`・`omniauth-rails_csrf_protection`（開始は POST のみ・`button_to` に `data: { turbo: false }`）
+- [ ] ログイン画面（#7 の `app/views/sessions/new.html.erb`）の上に「Google でログイン」ボタンと「または」の区切りを置く（#7 では、押せないボタンを置かないように外した）
 - [ ] Google Cloud の OAuth 同意画面は「テスト」のまま、自分の Google アカウントだけをテストユーザーにする
 - [ ] コールバックの判定順：① `(provider, uid)` の連携があればログイン ② ログイン中なら今のアカウントに連携（#34 の設定画面から）③ `email_verified` が true で、`ALLOWED_EMAILS` に入っているメールなら、同じメールのアカウントに連携してログイン（なければ作成）④ それ以外は「このアカウントではログインできません」
 - [ ] `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` は環境変数。本番と開発でリダイレクト URI を分けて登録
@@ -555,6 +556,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 **タスク:**
 - [ ] `omniauth-line-v2_1`（開始は POST のみ）
+- [ ] ログイン画面に「LINE でログイン」ボタンを置く（#32 の「Google でログイン」の下）
 - [ ] LINE Developers のチャネルは「開発中」のまま（チャネルの管理者だけがログインできる。自分用なので公開しない）
 - [ ] **LINE でのログインは、設定画面で連携済みのアカウントだけ。** LINE はメールアドレスを返さないことがあるため、新しいアカウントは作らず、同じメールの既存アカウントにも自動で統合しない（HabitFlow technical-notes 221）
 - [ ] 連携していない LINE アカウントでは「設定画面で LINE を連携してから使ってください」
