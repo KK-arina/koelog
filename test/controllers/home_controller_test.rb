@@ -13,6 +13,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "header a[href=?]", root_path, text: /KoeLog/
     assert_select "header nav", count: 0
+    # menu コントローラーも付けない（panel がないのに動くとエラーになるため）
+    assert_select "header[data-controller]", count: 0
     assert_select "button[aria-controls=mobile-menu]", count: 0
     assert_select "#mobile-menu", count: 0
   end
@@ -38,6 +40,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     log_in_as(users(:mahi))
     get root_path
 
+    assert_select "header[data-controller=menu]"
     assert_select "button[aria-controls=mobile-menu][aria-expanded=false][aria-label=?]", "メニューを開く"
     assert_select "#mobile-menu[hidden]" do
       assert_select "span[role=link][aria-disabled=true]", count: 3
