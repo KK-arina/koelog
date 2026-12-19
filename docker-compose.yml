@@ -25,7 +25,8 @@ services:
     # Gemfile に gem を足したときも、起動するだけで入るようにする
     command: ["bash", "-c", "(bundle check > /dev/null || bundle install) && exec bin/dev"]
     ports:
-      - "3000:3000"
+      # 自分の PC（127.0.0.1）からだけ開けるようにする（#75。エラー画面の web-console でサーバーの中を操作できるため）
+      - "127.0.0.1:3000:3000"
     volumes:
       - .:/app
       # gem はボリュームに置き、コンテナを作り直しても入れ直さずにすむようにする

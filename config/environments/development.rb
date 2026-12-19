@@ -1,6 +1,12 @@
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
+  # Docker ではブラウザからのリクエストが Docker のネットワークの入口（172.18.0.1 など）を通ってくるので、
+  # web-console（エラー画面のコンソール）を出す相手として許可する（#75）。
+  # ネットワークを作り直すと範囲が変わる（172.18 → 172.19 など）ため、1つの IP ではなく範囲で許可する。
+  # 外から届かないように、docker-compose.yml では 3000 番を 127.0.0.1 だけで公開している
+  config.web_console.permissions = "172.16.0.0/12"
+
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Make code changes take effect immediately without server restart.
