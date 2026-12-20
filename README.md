@@ -439,11 +439,14 @@ docker compose down           # 停止
 コマンドは必ず `docker compose exec web bin/rails ...` の形で実行する。
 ````bash
 docker compose exec web bin/rails test        # テスト
+rm -rf coverage && docker compose exec web bin/rails test   # テストとカバレッジ（結果は coverage/index.html）
 docker compose exec web bin/rubocop           # Lint
 docker compose exec web bin/brakeman --no-pager
 docker compose exec web bin/bundler-audit
 docker compose exec web bin/rails console
 ````
+
+カバレッジ（SimpleCov）は、テストを流すたびに `coverage/index.html` に作られる。見るときは `rm -rf coverage` してから全件を流し、`explorer.exe "$(wslpath -w coverage/index.html)"` で Windows のブラウザで開く。消さずに流すと前回の結果と合わさり、1ファイルだけ流したときなどに実際より高く見えるため。
 
 <br>
 
