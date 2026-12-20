@@ -1,3 +1,10 @@
+# カバレッジを測る（#9）。アプリのコードより先に始めないと数えられないので、いちばん先頭に置く。
+# レポートは coverage/index.html。branch coverage も測る（1行に条件が並ぶ処理の、通っていない道を見るため）
+require "simplecov"
+SimpleCov.start "rails" do
+  enable_coverage :branch
+end
+
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"

@@ -124,7 +124,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ほかのサイトへの redirect_to は使わず、トップページへ移る（オープンリダイレクト対策）" do
-    [ "https://evil.example.com/", "//evil.example.com", "/\\evil.example.com", "javascript:alert(1)", "recordings", "/recordings\nSet-Cookie: x=1", "" ].each do |unsafe|
+    # "/recordings 12" は空白があるので URI.parse が例外を出す（rescue URI::InvalidURIError の道を通す）
+    [ "https://evil.example.com/", "//evil.example.com", "/\\evil.example.com", "javascript:alert(1)", "/recordings 12", "recordings", "/recordings\nSet-Cookie: x=1", "" ].each do |unsafe|
       post_login(redirect_to: unsafe)
       assert_redirected_to root_path, "#{unsafe.inspect} は使ってはいけない"
       delete logout_path
