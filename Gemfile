@@ -52,3 +52,8 @@ end
 
 # システムテスト（capybara / selenium-webdriver）は使わない
 # 完了の判定は「統合テスト」と「実際の画面での操作チェック」で行うため
+
+group :test do
+  # テストのカバレッジを測る（#9）。1.3.2 で、Rails 8.1.4 の並列テストで HTML を作れない不具合が直った
+  gem "simplecov", "~> 1.3", ">= 1.3.2", require: false
+end
