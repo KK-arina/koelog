@@ -5,8 +5,9 @@ default: &default
   adapter: postgresql
   encoding: unicode
   # Rails 8.1 で pool から改名された設定
-  # #10 で「Puma のスレッド＋1＋2＋GoodJob のスレッド」の計算に直す
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # 1つのプロセスが使う接続の数（#10）：Puma のスレッド＋1（ジョブの待ち受け）＋2（GoodJob の管理用）＋GoodJob のスレッド
+  # 既定の 3 は config/puma.rb、2 は config/initializers/good_job.rb と同じ値にそろえる
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 3).to_i + 1 + 2 + ENV.fetch("GOOD_JOB_THREADS", 2).to_i %>
 
 # 開発とテストで共通の接続先（Docker の db コンテナ）
 # 環境変数がない CI では nil になり、DATABASE_URL の値が使われる

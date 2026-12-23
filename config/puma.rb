@@ -37,3 +37,17 @@ plugin :tmp_restart
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# GoodJob を Puma の中で動かす（async）ための停止と再起動（#10）
+# スレッドは fork で引き継がれないので、Worker を作る前に止め、Worker の中で動かし直す
+# 親プロセスでジョブが動き続けるのを防ぐ意味もある
+if ENV.fetch("WEB_CONCURRENCY", 0).to_i > 0
+  before_fork { GoodJob.shutdown }
+  before_worker_boot { GoodJob.restart }
+  before_worker_shutdown { GoodJob.shutdown }
+end
+
+# 終わるときに、動いているジョブを待ってから止める
+# at_exit は fork した Worker にも引き継がれるので、親プロセスだけで動くようにする
+main_pid = Process.pid
+at_exit { GoodJob.shutdown if Process.pid == main_pid }
