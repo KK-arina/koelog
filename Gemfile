@@ -18,7 +18,6 @@ gem "stimulus-rails"
 gem "tailwindcss-rails"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
-# #5 でコメントを外す
 gem "bcrypt", "~> 3.1.7"
 
 # 日本語の翻訳（エラーメッセージ・日付の形式など）。Rails 8.1 用は 8.1 系

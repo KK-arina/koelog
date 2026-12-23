@@ -113,7 +113,7 @@
   <div class="alert alert-info">
     進捗は Turbo Streams（solid_cable）で自動更新する。ページの再読み込みは不要。<br>
     Render の再起動などで止まった録音は、一覧・詳細を開いたときに「最終更新から30分以上たった処理中の録音」を <code>failed</code>（理由：処理が中断されました）に変える。深夜の cron に頼らない。<br>
-    処理中の詳細ページは5分ごとに状態を問い合わせ、処理中だけ Render をスリープさせない。
+    処理中の詳細ページは5分ごとに状態を問い合わせ、処理中だけ Render をスリープさせない。閉じるとスリープして処理が中断されるため、「終わるまで、このページを開いたままにしてください」と表示する。
   </div>
 
   <h2>タイムゾーン</h2>
@@ -269,9 +269,9 @@
 連携していない LINE → 01「設定画面で LINE を連携してから使ってください」</div>
 
   <h2>フロー3：文字起こしの処理（画面の裏側・通常モード）</h2>
-  <div class="flow-diagram">04. アップロード → 元ファイルを tmp/recordings/{id}/ に保存 → status: uploaded
+  <div class="flow-diagram">04. アップロード → 元ファイルを tmp/recordings/{id}/ に保存 → ffprobe で長さを取得 → status: uploaded
 ↓ TranscribeRecordingJob
-  ffprobe で長さを取得 → 600秒ごとのチャンクを作る → status: splitting
+  status: splitting → 600秒ごとのチャンク（開始位置と長さ）を作る
 ↓ チャンクごとに TranscribeChunkJob（1つずつ）
   status: transcribing
   ├─ MP3 → -c copy で切り出す（再エンコードしない）
