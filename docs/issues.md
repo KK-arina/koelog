@@ -226,6 +226,8 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] `config/database.yml` の `max_connections`（Rails 8.1 で `pool` から改名）を「Puma のスレッド＋1＋2＋GoodJob のスレッド」で計算する
 - [ ] `config/puma.rb` に `before_fork` / `before_worker_boot` / `before_worker_shutdown` / `at_exit` の GoodJob の停止・再起動を書く（Puma の cluster mode で GoodJob の async を使うため。technical-notes 235）
 - [ ] `enable_listen_notify = false`（Neon の Compute を止めやすくするため。HabitFlow と同じ設定）
+- [ ] `poll_interval = 10`（LISTEN/NOTIFY の代わりに10秒ごとに探す。開発の既定は -1〔探さない〕のため、必ず書く）・`dequeue_query_sort = :scheduled_at`（書かないと非推奨の警告が出る）
+- [ ] 動作確認用の `PingJob`（pid をログに出すだけ）を作る。本番では Neon の SQL Editor から `good_jobs` に入れて確かめる（Render の無料プランではシェルを使えないため）
 - [ ] 手元でも `WEB_CONCURRENCY=2` で起動し、2つの Worker の中で GoodJob が動くことを確認
 - [ ] `ApplicationJob` に `discard_on ActiveRecord::RecordNotFound`
 
@@ -359,6 +361,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] `splitting` に変更 → AudioSplitter → チャンクを作成（DB 操作だけトランザクション）→ `transcribing` に変更
 - [ ] チャンクごとに `TranscribeChunkJob` をエンキュー（トランザクションの外）
 - [ ] 失敗時は `failed` + `error_code`・一時音声を削除
+- [ ] 動作確認用の `PingJob` とそのテスト（#10）を削除する
 
 **完了条件:** アップロードからチャンク作成までが自動で進むこと
 
