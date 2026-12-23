@@ -24,6 +24,9 @@ gem "bcrypt", "~> 3.1.7"
 # 日本語の翻訳（エラーメッセージ・日付の形式など）。Rails 8.1 用は 8.1 系
 gem "rails-i18n", "~> 8.1.0"
 
+# バックグラウンドのジョブ（文字起こし）を動かす（#10）。ジョブは PostgreSQL に保存するので Redis は要らない
+gem "good_job", "~> 4.24", ">= 4.24.3"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
