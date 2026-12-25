@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_121908) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_121153) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "good_job_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -133,6 +134,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_121908) do
     t.index ["scheduled_at"], name: "index_good_jobs_on_scheduled_at", where: "(finished_at IS NULL)"
   end
 
+  create_table "recordings", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "title", limit: 100, null: false
+    t.date "recorded_on"
+    t.string "original_filename", limit: 255, null: false
+    t.string "content_type", limit: 100, null: false
+    t.bigint "byte_size", null: false
+    t.decimal "duration_seconds", precision: 10, scale: 2
+    t.integer "transcription_mode", default: 0, null: false
+    t.integer "status", default: 0, null: false
+    t.integer "chunks_count", default: 0, null: false
+    t.integer "completed_chunks_count", default: 0, null: false
+    t.string "error_code", limit: 50
+    t.datetime "resume_at"
+    t.datetime "processing_started_at"
+    t.datetime "completed_at"
+    t.datetime "audio_purged_at"
+    t.text "transcript_text"
+    t.datetime "transcript_edited_at"
+    t.jsonb "speaker_names", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status", "updated_at"], name: "index_recordings_on_status_and_updated_at"
+    t.index ["title"], name: "index_recordings_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["transcript_text"], name: "index_recordings_on_transcript_text_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["user_id", "created_at"], name: "index_recordings_on_user_id_and_created_at"
+  end
+
   create_table "user_identities", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "provider", limit: 30, null: false
@@ -152,5 +181,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_121908) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "recordings", "users", on_delete: :cascade
   add_foreign_key "user_identities", "users", on_delete: :cascade
 end

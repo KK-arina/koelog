@@ -14,6 +14,11 @@ module ActiveSupport
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)
 
+    # 並列のプロセスどうしで録音の id が重なるので、一時フォルダもプロセスごとに分ける（#11）
+    parallelize_setup do |worker|
+      Rails.configuration.x.tmp_audio_root = Rails.root.join("tmp/recordings_test", worker.to_s)
+    end
+
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 

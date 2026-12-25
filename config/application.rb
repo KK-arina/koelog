@@ -37,5 +37,8 @@ module Koelog
     config.i18n.default_locale = :ja
     # 使う言語を ja と en に限る（それ以外を指定されたらエラーにして、気づけるようにする）
     config.i18n.available_locales = %i[ja en]
+
+    # アップロードされた音声を、文字起こしが終わるまで置くフォルダ（#11）。テストだけ test.rb で別の場所にする
+    config.x.tmp_audio_root = Rails.root.join("tmp/recordings")
   end
 end

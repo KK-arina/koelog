@@ -8,6 +8,8 @@ class User < ApplicationRecord
   has_secure_password validations: false, reset_token: false
 
   has_many :user_identities, dependent: :delete_all
+  # 1件ずつ destroy する（delete_all では、録音の一時音声を消す処理が動かないため）
+  has_many :recordings, dependent: :destroy
 
   # 保存するときと find_by(email:) で探すときの両方で小文字にする
   normalizes :email, with: ->(email) { email.strip.downcase }

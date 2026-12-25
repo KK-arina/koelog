@@ -196,7 +196,7 @@
         <div class="field"><span class="field-name">resume_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">無料枠の上限で待っているときの再開予定時刻</span></div>
         <div class="field"><span class="field-name">processing_started_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">処理開始日時</span></div>
         <div class="field"><span class="field-name">completed_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">完了日時</span></div>
-        <div class="field"><span class="field-name">audio_purged_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">一時音声ファイルを削除した日時</span></div>
+        <div class="field"><span class="field-name">audio_purged_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">サーバーに一時音声がないと確かめた最初の日時（先に消えていたときも記録する）</span></div>
         <div class="group-note">— 文字起こしの結果 —</div>
         <div class="field"><span class="field-name">transcript_text<span class="null">NULL可</span></span><span class="field-type">text</span><span class="field-desc">全文。完了時に各チャンクを結合して作り、利用者が編集できる。話者識別モードでは「話者1：…」の行になる</span></div>
         <div class="field"><span class="field-name">transcript_edited_at<span class="null">NULL可</span></span><span class="field-type">datetime</span><span class="field-desc">利用者が最後に編集した日時</span></div>
@@ -297,7 +297,7 @@
   <div class="design-points">
     <h3>💡 設計のポイント（HabitFlow の教訓を反映）</h3>
     <ul>
-      <li><strong>音声は一時保存だけ。</strong> <code>tmp/recordings/{id}/</code> に置き、完了・失敗・削除のいずれでも消す（<code>audio_purged_at</code> に記録）。ディスクに置くのは元ファイルと処理中のチャンク1つだけ。</li>
+      <li><strong>音声は一時保存だけ。</strong> <code>tmp/recordings/{id}/</code> に置き、完了・失敗・削除のいずれでも消す。完了・失敗のときは <code>audio_purged_at</code> に記録する（削除のときは行ごと消えるので記録しない）。ディスクに置くのは元ファイルと処理中のチャンク1つだけ。</li>
       <li><strong>API のエラー本文やファイルの中身は保存しない。</strong> <code>error_code</code> だけを保存し、画面の文言は <code>error_code</code> から作る（technical-notes 77・220）。</li>
       <li><strong>API 利用量の専用テーブルは作らない。</strong> <code>SUM(duration_seconds) WHERE engine = groq AND transcribed_at &gt;= 24時間前</code> で計算するので、日付が変わったときにリセットする cron が要らない（Render 無料プランではスリープ中に cron が動かない。technical-notes 176）。</li>
       <li><strong>segments は jsonb にまとめる。</strong> 2時間の録音で約1,000件になる発言を別テーブルにしても行数が増えるだけで、検索の予定もない。<code>default: [], null: false</code> を必ず付ける（technical-notes 151）。</li>
