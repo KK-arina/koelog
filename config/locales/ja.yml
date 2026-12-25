@@ -12,6 +12,7 @@ ja:
     models:
       user: ユーザー
       user_identity: 外部ログインの連携
+      recording: 録音
     attributes:
       user:
         name: ユーザー名
@@ -22,6 +23,10 @@ ja:
         user: ユーザー
         provider: ログイン方法
         uid: 利用者 ID
+      recording:
+        user: ユーザー
+        title: タイトル
+        recorded_on: 録音日
     errors:
       models:
         user:
@@ -30,3 +35,11 @@ ja:
               not_allowed: は登録が許可されていません
             password:
               password_too_long: は72バイト以内で入力してください（日本語は1文字3バイト）
+  # recordings.error_code を画面に出すときの文（Recording#error_message）
+  recordings:
+    error_messages:
+      invalid_audio: ファイルを読み込めませんでした
+      ffmpeg_failed: 音声の変換に失敗しました
+      api_error: 文字起こしサービスでエラーが続きました
+      interrupted: 処理が中断されました
+      unknown: 文字起こしできませんでした

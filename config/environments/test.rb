@@ -31,6 +31,9 @@ Rails.application.configure do
   # ジョブは実行せず、入ったことだけを記録する（#10）。実行したいテストでは perform_enqueued_jobs を使う
   config.active_job.queue_adapter = :test
 
+  # 録音の一時フォルダ（#11）。テストの録音も id が 1 から始まるので、開発の tmp/recordings と分ける
+  config.x.tmp_audio_root = Rails.root.join("tmp/recordings_test/main")
+
   # Print deprecation notices to the stderr.
   config.active_support.deprecation = :stderr
 
