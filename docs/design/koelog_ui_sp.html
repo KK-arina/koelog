@@ -99,6 +99,10 @@
     .prov-g { background: #fff; border: 1px solid #e2e8f0; color: #4285f4; font-family: Georgia, serif; }
     .prov-l { background: #06C755; color: #fff; font-size: 9px; }
     .prov-m { background: #ccfbf1; color: #0f766e; }
+    .tpl-actions { display: flex; gap: 5px; margin-top: 10px; }
+    .tpl-actions .btn { min-height: 44px; padding: 0 9px; white-space: nowrap; }
+    .tpl-actions .arrow { width: 44px; padding: 0; }
+    .tpl-actions .del { margin-left: auto; }
     .def { font-size: 10px; font-weight: 800; color: #0f766e; background: #ccfbf1; padding: 1px 7px; border-radius: 9px; margin-left: 6px; }
   </style>
 </head>
@@ -387,10 +391,10 @@
     <div class="sp-content">
       <div class="row between" style="margin-bottom:10px;"><div class="title" style="margin:0;">議事録プロンプト</div><span class="btn btn-primary btn-sm">＋ 新規</span></div>
       <div class="muted" style="margin-bottom:10px;line-height:1.6;">既定のプロンプトがコピーで使われます。▾ でほかも選べます。</div>
-      <div class="card"><div class="row between"><div><b>会議用</b><span class="def">既定</span></div><span class="chev">›</span></div><div class="rec-meta" style="line-height:1.6;">以下は会議の文字起こしです。誤変換は文脈から補い、決定事項・ToDo…</div></div>
-      <div class="card"><div class="row between"><b>講義用</b><span class="chev">›</span></div><div class="rec-meta" style="line-height:1.6;">以下は講義の文字起こしです。見出しごとに要点をまとめ…</div></div>
-      <div class="card"><div class="row between"><b>1on1 用</b><span class="chev">›</span></div><div class="rec-meta" style="line-height:1.6;">以下は1on1の文字起こしです。相手の状況・困りごと…</div></div>
-      <div class="note">見本の文章。カードを開くと 09 編集画面（既定にする・削除・並び替えもそこで行う）。</div>
+      <div class="card"><div><b>会議用</b><span class="def">既定</span></div><div class="rec-meta" style="line-height:1.6;">以下は会議の文字起こしです。誤変換は文脈から補い、決定事項・ToDo…</div><div class="tpl-actions"><span class="btn btn-secondary btn-sm arrow">↑</span><span class="btn btn-secondary btn-sm arrow">↓</span><span class="btn btn-secondary btn-sm">編集</span><span class="btn btn-danger-o btn-sm del">削除</span></div></div>
+      <div class="card"><div><b>講義用</b></div><div class="rec-meta" style="line-height:1.6;">以下は講義の文字起こしです。見出しごとに要点をまとめ…</div><div class="tpl-actions"><span class="btn btn-secondary btn-sm arrow">↑</span><span class="btn btn-secondary btn-sm arrow">↓</span><span class="btn btn-secondary btn-sm">既定にする</span><span class="btn btn-secondary btn-sm">編集</span><span class="btn btn-danger-o btn-sm del">削除</span></div></div>
+      <div class="card"><div><b>1on1 用</b></div><div class="rec-meta" style="line-height:1.6;">以下は1on1の文字起こしです。相手の状況・困りごと…</div><div class="tpl-actions"><span class="btn btn-secondary btn-sm arrow">↑</span><span class="btn btn-secondary btn-sm arrow">↓</span><span class="btn btn-secondary btn-sm">既定にする</span><span class="btn btn-secondary btn-sm">編集</span><span class="btn btn-danger-o btn-sm del">削除</span></div></div>
+      <div class="note">見本の文章。並び替え・既定にする・削除は、PC と同じくこの一覧で行う（「編集」で 09 へ）。削除は M-3 で確認し、最後の1つは削除できない。</div>
     </div>
   </div></div>
 </div>
