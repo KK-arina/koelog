@@ -242,8 +242,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] マイグレーション（設計書どおり。`transcription_mode`・`speaker_names` もここで作る。`t.references :user, index: false`）
 - [ ] `enum :status, { uploaded: 0, splitting: 1, transcribing: 2, completed: 3, failed: 4 }`・`enum :transcription_mode, { standard: 0, speaker: 1 }`（Rails 8 のキーワード形式に注意）
 - [ ] バリデーション（title 必須・100文字以内）・`progress_percentage`・`error_message`（error_code → 日本語）
-- [ ] `tmp_audio_dir`（`Rails.root.join("tmp/recordings", id.to_s)`）と `purge_tmp_audio!`
-- [ ] `pg_trgm` を有効にするマイグレーションと、検索用の GIN インデックス（#49 で使う）
+- [ ] `tmp_audio_dir`（`config.x.tmp_audio_root` の下の id のフォルダ。開発・本番は `tmp/recordings`、テストは `tmp/recordings_test/プロセスの番号`。保存前は例外にする）と `purge_tmp_audio!`（フォルダがなくても落ちない。録音の削除が確定したあとにも呼ぶ）
+- [ ] `User` に `has_many :recordings, dependent: :destroy`（ユーザーの削除で、録音と一時音声も消す）
+- [ ] `pg_trgm` を有効にするマイグレーションと、検索用の GIN インデックス（#49 で使う。`pg_trgm` を先に流す）
 
 **完了条件:** モデルテストが通ること
 
@@ -257,6 +258,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] インデックスは `(engine, transcribed_at)`（Groq の利用量の集計用）
 - [ ] `enum :status`・`enum :engine, { groq: 0, gemini: 1 }`・`scope :transcribed_since, ->(time) { where(transcribed_at: time..) }`
 - [ ] `TranscriptionChunk.groq_usage_seconds_since(time)`（`groq.transcribed_since(time).sum(:duration_seconds)`）
+- [ ] `Recording` に `has_many :transcription_chunks, -> { order(:position) }, dependent: :delete_all`（クラスができる前に書くと録音の削除が落ちるため、#11 では書かない）
 
 **完了条件:** モデルテストが通り、利用量の集計が1クエリで返ること
 

@@ -70,7 +70,7 @@ erDiagram
         datetime resume_at "NULL可, 無料枠待ちの再開予定"
         datetime processing_started_at "NULL可"
         datetime completed_at "NULL可"
-        datetime audio_purged_at "NULL可, 一時音声の削除日時"
+        datetime audio_purged_at "NULL可, 一時音声がないと確かめた日時"
         datetime created_at "NOT NULL"
         datetime updated_at "NOT NULL"
     }
@@ -230,7 +230,7 @@ UNIQUE INDEX index_prompt_templates_on_user_id_where_default (user_id) WHERE is_
 | resume_at | datetime | NULL | - | 無料枠の上限で待っているときの再開予定時刻 |
 | processing_started_at | datetime | NULL | - | 処理開始日時 |
 | completed_at | datetime | NULL | - | 完了日時 |
-| audio_purged_at | datetime | NULL | - | 一時音声ファイルを削除した日時 |
+| audio_purged_at | datetime | NULL | - | サーバーに一時音声がないと確かめた最初の日時（先に消えていたときも記録する） |
 | created_at / updated_at | datetime | NOT NULL | - | |
 
 <br>
@@ -248,10 +248,10 @@ INDEX index_recordings_on_transcript_text_trgm USING gin (transcript_text gin_tr
 <br>
 
 **設計のポイント:**
-- **音声ファイルは DB にも永続ストレージにも置かない。** `tmp/recordings/{id}/` に一時保存し、完了・失敗・削除のいずれでも消す（`audio_purged_at` に記録）<br>
+- **音声ファイルは DB にも永続ストレージにも置かない。** `tmp/recordings/{id}/` に一時保存し（テストだけ `tmp/recordings_test/` の下）、完了・失敗・削除のいずれでも消す。完了・失敗のときは `audio_purged_at` に記録する（削除のときは行ごと消えるので記録しない）<br>
 - **API のエラー本文やファイルの中身は保存しない。** `error_code` だけを保存し、画面の文言は `error_code` から作る（HabitFlow technical-notes 77・220 の教訓）<br>
 - **削除は物理削除。** 会議の内容を扱うため、削除したら DB からも消す<br>
-- **全文検索は `pg_trgm`。** 日本語は単語の区切りがないため、PostgreSQL 標準の全文検索ではなく、3文字ずつの組み合わせで探す `pg_trgm` の GIN インデックスと `ILIKE` を使う（Neon で使える拡張）。2文字以下の語はインデックスを使わずに探すが、自分の録音の件数なら問題ない<br>
+- **全文検索は `pg_trgm`。** 日本語は単語の区切りがないため、PostgreSQL 標準の全文検索ではなく、3文字ずつの組み合わせで探す `pg_trgm` の GIN インデックスと `ILIKE` を使う（Neon で使える拡張）。2文字以下の語はインデックスを使わずに探すが、自分の録音の件数なら問題ない。DB の文字の設定（`LC_CTYPE`）が `C` だと、エラーは出ないまま日本語でインデックスが効かなくなる（本番の Neon は `C.UTF-8`、開発は `en_US.utf8` で問題ない。`recording_test.rb` で確かめている）<br>
 - **話者名の変更：** 全文を編集していなければ segments から作り直す。編集済みなら、行頭の「話者1：」だけを置き換える
 
 <br>
@@ -340,16 +340,16 @@ users (1) ──< (N) recordings (1) ──< (N) transcription_chunks
 ```bash
 docker compose exec web bin/rails g model User name:string email:string:uniq password_digest:string
 docker compose exec web bin/rails g model UserIdentity user:references provider:string uid:string
-docker compose exec web bin/rails g model PromptTemplate user:references name:string body:text position:integer is_default:boolean
+docker compose exec web bin/rails g migration EnablePgTrgm
 docker compose exec web bin/rails g model Recording user:references title:string recorded_on:date original_filename:string content_type:string byte_size:bigint duration_seconds:decimal transcription_mode:integer status:integer chunks_count:integer completed_chunks_count:integer transcript_text:text transcript_edited_at:datetime speaker_names:jsonb error_code:string resume_at:datetime processing_started_at:datetime completed_at:datetime audio_purged_at:datetime
 docker compose exec web bin/rails g model TranscriptionChunk recording:references position:integer start_seconds:decimal duration_seconds:decimal engine:integer status:integer attempts:integer text:text segments:jsonb asr_model:string error_code:string transcribed_at:datetime
-docker compose exec web bin/rails g migration EnablePgTrgm
+docker compose exec web bin/rails g model PromptTemplate user:references name:string body:text position:integer is_default:boolean
 ```
 
 <br>
 
 生成後に必ず行うこと:
-1. 各マイグレーションに `null: false`・`default:`・`limit:`・`precision: 10, scale: 2` と上記のインデックスを書き足す。`t.references` には4つとも `index: false` を付ける（どのテーブルも、複合インデックスの先頭が外部キーのため）<br>
-2. `EnablePgTrgm` に `enable_extension "pg_trgm"` を書き、recordings の GIN インデックスより先に流れる順番にする<br>
-3. `test/fixtures/*.yml` の `one: {}` を確認し、使わないなら `git rm` で削除する（NOT NULL 違反の予防。HabitFlow lessons-learned）<br>
+1. 各マイグレーションに `null: false`・`default:`・`limit:`・`precision: 10, scale: 2` と上記のインデックスを書き足す。`t.references` には4つとも `foreign_key: { on_delete: :cascade }` と `index: false` を付ける（`index: false` は、どのテーブルも複合インデックスの先頭が外部キーのため）<br>
+2. `EnablePgTrgm` に `enable_extension "pg_trgm"` を書き、recordings の GIN インデックスより先に流す（上の順番で作れば先に流れる。逆だと `gin_trgm_ops` がないというエラーになる）<br>
+3. `test/fixtures/*.yml` の `one: {}` を確認し、使わないなら `git rm` で削除する（NOT NULL 違反の予防。HabitFlow lessons-learned）。`g model` に `--no-fixture` を付ければ、はじめから作られない<br>
 4. `db:migrate` → `db:environment:set RAILS_ENV=development` → `db:test:prepare` → `bin/rails test`
