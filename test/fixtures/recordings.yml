@@ -1,0 +1,26 @@
+# 文字起こしが終わった録音
+meeting:
+  user: mahi
+  title: 12/8 定例会議
+  recorded_on: 2026-12-08
+  original_filename: 261208_0012.MP3
+  content_type: audio/mpeg
+  byte_size: 88320000
+  duration_seconds: 5520
+  status: completed
+  chunks_count: 10
+  completed_chunks_count: 10
+  transcript_text: それでは始めます。見積もりの件は、来週の火曜までに修正版を出します。
+
+# 文字起こしの途中の録音（10個のうち4個が完了）
+processing:
+  user: mahi
+  title: 12/10 全体研修
+  recorded_on: 2026-12-10
+  original_filename: 261210_0003.MP3
+  content_type: audio/mpeg
+  byte_size: 96000000
+  duration_seconds: 6000
+  status: transcribing
+  chunks_count: 10
+  completed_chunks_count: 4
