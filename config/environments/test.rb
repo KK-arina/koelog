@@ -45,4 +45,10 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # 画面を開くテストで N+1 が起きたら、例外にしてテストを失敗させる（#13）
+  config.after_initialize do
+    Bullet.enable = true
+    Bullet.raise = true
+  end
 end
