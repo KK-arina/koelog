@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_121153) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_110027) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -162,6 +162,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_121153) do
     t.index ["user_id", "created_at"], name: "index_recordings_on_user_id_and_created_at"
   end
 
+  create_table "transcription_chunks", force: :cascade do |t|
+    t.bigint "recording_id", null: false
+    t.integer "position", null: false
+    t.decimal "start_seconds", precision: 10, scale: 2, null: false
+    t.decimal "duration_seconds", precision: 10, scale: 2, null: false
+    t.integer "engine", default: 0, null: false
+    t.integer "status", default: 0, null: false
+    t.integer "attempts", default: 0, null: false
+    t.string "error_code", limit: 50
+    t.datetime "transcribed_at"
+    t.text "text"
+    t.jsonb "segments", default: [], null: false
+    t.string "asr_model", limit: 50
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["engine", "transcribed_at"], name: "index_transcription_chunks_on_engine_and_transcribed_at"
+    t.index ["recording_id", "position"], name: "index_transcription_chunks_on_recording_id_and_position", unique: true
+  end
+
   create_table "user_identities", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "provider", limit: 30, null: false
@@ -182,5 +201,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_121153) do
   end
 
   add_foreign_key "recordings", "users", on_delete: :cascade
+  add_foreign_key "transcription_chunks", "recordings", on_delete: :cascade
   add_foreign_key "user_identities", "users", on_delete: :cascade
 end

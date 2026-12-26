@@ -1,5 +1,6 @@
 class Recording < ApplicationRecord
   belongs_to :user
+  has_many :transcription_chunks, -> { order(:position) }, dependent: :delete_all
 
   # DB には数字で入る。番号は変えない（docs/er_diagram.md 2-4）
   enum :status, { uploaded: 0, splitting: 1, transcribing: 2, completed: 3, failed: 4 }
