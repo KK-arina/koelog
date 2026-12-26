@@ -276,7 +276,7 @@ INDEX index_recordings_on_transcript_text_trgm USING gin (transcript_text gin_tr
 | attempts | integer | NOT NULL | 0 | API 呼び出しの試行回数 |
 | text | text | NULL | - | このチャンクの文字起こし |
 | segments | jsonb | NOT NULL | `[]` | `[{ "start": 612.4, "end": 616.0, "text": "…", "speaker": "spk_1" }]`。start / end は **録音全体での秒数** に変換して保存。`speaker` は話者識別モードだけ |
-| asr_model | string(50) | NULL | - | 実際に使ったモデル（例：`whisper-large-v3`） |
+| asr_model | string(50) | NULL | - | 実際に使ったモデル（例：`whisper-large-v3`）。Groq の利用量をモデルごとに数えるときにも使う（#22） |
 | error_code | string(50) | NULL | - | 失敗の種類 |
 | transcribed_at | datetime | NULL | - | API で文字起こしした日時（利用量の計算に使う） |
 | created_at / updated_at | datetime | NOT NULL | - | |
@@ -300,7 +300,7 @@ INDEX index_transcription_chunks_on_engine_and_transcribed_at (engine, transcrib
 **設計のポイント:**
 - **列名に `model_name` を使わない。** ActiveRecord の予約語のため `asr_model` にする（HabitFlow technical-notes 45）<br>
 - **segments は jsonb にまとめる。** 2時間の録音で約1,000件になる発言を別テーブルにしても行数が増えるだけ。`default: [], null: false` を必ず付ける（technical-notes 151）<br>
-- **API 利用量は専用テーブルを作らない。** `SUM(duration_seconds) WHERE engine = groq AND transcribed_at >= 24時間前` で計算する。日付が変わったときにリセットする cron が要らない（Render 無料プランでは深夜の cron が動かないため。technical-notes 176）。ちょうど24時間前のチャンクも含める。録音を削除するとチャンクも消えるので、実際より少なく出ることがあるが、そのときは Groq が返す 429 の `retry-after` に従って待てばよいので割り切る<br>
+- **API 利用量は専用テーブルを作らない。** `SUM(duration_seconds) WHERE engine = groq AND transcribed_at >= 24時間前` で計算する（Groq の上限はモデルごとなので、#22 で `asr_model` でも分ける）。日付が変わったときにリセットする cron が要らない（Render 無料プランでは深夜の cron が動かないため。technical-notes 176）。ちょうど24時間前のチャンクも含める。録音を削除するとチャンクも消えるので、実際より少なく出ることがあるが、そのときは Groq が返す 429 の `retry-after` に従って待てばよいので割り切る<br>
 - **engine をチャンクごとに持つ理由：** 話者識別モードの途中で Gemini の無料枠を使い切ったとき、残りのチャンクを Groq に切り替えて続けるため。Groq の利用量の計算からも Gemini のチャンクを外せる
 
 <br>
