@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Authentication（#7）の require_login と、ログイン後に戻るページ。
-# 今のアプリでログイン必須の画面はトップページしかないため、テストの中だけのコントローラーとルートで確かめる
+# どの画面の作りにも左右されないよう、テストの中だけのコントローラーとルートで確かめる
 class AuthenticationTest < ActionDispatch::IntegrationTest
   class SecretsController < ApplicationController
     def show
@@ -23,6 +23,7 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
         get "signup" => "users#new", as: :signup
         get "secret" => "authentication_test/secrets#show"
         post "secret" => "authentication_test/secrets#create"
+        get "recordings" => "recordings#index", as: :recordings
         root "home#index"
       end
       yield

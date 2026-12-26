@@ -1,0 +1,23 @@
+<% content_for :title, "録音一覧 | KoeLog" %>
+
+<%# 録音一覧（#13）。画面は docs/screen_flow.md の 03、モックアップは koelog_ui_pc.html・koelog_ui_sp.html の 03 %>
+<%# 検索は #49、Groq の利用量は #22、削除は #28 で足す。アップロードのボタンは #14 でリンクにする %>
+<% if @recordings.empty? %>
+  <h1 class="mb-3.5 text-lg font-extrabold text-slate-800 md:text-[19px]">録音一覧</h1>
+
+  <section class="rounded-xl border border-slate-200 bg-white px-5 py-10 text-center shadow-sm">
+    <p class="mb-2.5 text-[40px] leading-none" aria-hidden="true">🎧</p>
+    <h2 class="mb-1.5 text-base font-extrabold text-slate-800">まだ録音がありません</h2>
+    <p class="mb-4 text-xs leading-relaxed text-slate-500">ボイスレコーダーをパソコンにつなぎ、<br>録音フォルダにある MP3 / WAV を選んでください。</p>
+    <span class="inline-block cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2.5 text-[13px] font-bold text-slate-500" role="link" aria-disabled="true" title="準備中">最初の録音をアップロード</span>
+  </section>
+<% else %>
+  <div class="mb-3 flex items-center justify-between gap-2.5">
+    <h1 class="text-lg font-extrabold text-slate-800 md:text-[19px]">録音一覧</h1>
+    <span class="cursor-not-allowed rounded-lg bg-slate-200 px-3 py-2 text-xs font-bold whitespace-nowrap text-slate-500 md:px-4 md:py-2.5 md:text-[13px]" role="link" aria-disabled="true" title="準備中">＋ アップロード</span>
+  </div>
+
+  <ul class="space-y-2.5 md:space-y-3">
+    <%= render partial: "recordings/recording", collection: @recordings %>
+  </ul>
+<% end %>

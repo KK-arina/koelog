@@ -8,6 +8,9 @@ class Recording < ApplicationRecord
 
   validates :title, presence: true, length: { maximum: 100 }
 
+  # 録音一覧（#13）：新しい順。同じ時刻なら id の大きい順。全文は長い（8時間で約18万文字）ので読み込まない
+  scope :for_list, -> { select(column_names - Array("transcript_text")).order(created_at: :desc, id: :desc) }
+
   # DB の削除が確定してから消す（取り消されたときに、音声だけ消えてしまわないように）
   after_destroy_commit :purge_tmp_audio!
 

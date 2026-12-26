@@ -12,11 +12,11 @@ class AuthFlowTest < ActionDispatch::IntegrationTest
       assert_difference -> { User.count }, 1 do
         post signup_path, params: { user: { name: "通しテスト", email: " Flow@Example.com ", password: PASSWORD, password_confirmation: PASSWORD } }
       end
-      assert_redirected_to root_path
+      assert_redirected_to recordings_path
       assert User.exists?(email: "flow@example.com")
 
       # 作成後はログインした状態
-      get root_path
+      get recordings_path
       assert_response :success
 
       # 2. ログアウトすると、トップページはログイン画面へ移る
@@ -28,8 +28,8 @@ class AuthFlowTest < ActionDispatch::IntegrationTest
 
       # 3. 作ったときと違う書き方のメールでも、同じパスワードでログインできる
       post login_path, params: { session: { email: "FLOW@example.com", password: PASSWORD } }
-      assert_redirected_to root_path
-      get root_path
+      assert_redirected_to recordings_path
+      get recordings_path
       assert_response :success
 
       # 4. もう一度ログアウトする

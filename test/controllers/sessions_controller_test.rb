@@ -23,11 +23,11 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", signup_path, text: "アカウントを作成"
   end
 
-  test "正しいメールとパスワードなら、ログインしてトップページへ移る" do
+  test "正しいメールとパスワードなら、ログインして録音一覧へ移る" do
     post_login
 
     assert_equal users(:mahi).id, session[:user_id]
-    assert_redirected_to root_path
+    assert_redirected_to recordings_path
 
     follow_redirect!
     assert_response :success
@@ -38,7 +38,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     post_login(email: "  MAHI@Example.COM ")
 
     assert_equal users(:mahi).id, session[:user_id]
-    assert_redirected_to root_path
+    assert_redirected_to recordings_path
   end
 
   test "パスワードが違うときは 422 で、どちらが違うかは言わず、メールは残してパスワードは戻さない" do
@@ -103,7 +103,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       token = css_select("input[name=authenticity_token]").first["value"]
       post login_path, params: { authenticity_token: token, session: { email: "mahi@example.com", password: FIXTURE_PASSWORD } }
 
-      assert_redirected_to root_path
+      assert_redirected_to recordings_path
       assert_not_equal old_session_id, session.id.to_s
     end
   end
@@ -123,11 +123,11 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=hidden][name=redirect_to][value=?]", "/recordings/12"
   end
 
-  test "ほかのサイトへの redirect_to は使わず、トップページへ移る（オープンリダイレクト対策）" do
+  test "ほかのサイトへの redirect_to は使わず、録音一覧へ移る（オープンリダイレクト対策）" do
     # "/recordings 12" は空白があるので URI.parse が例外を出す（rescue URI::InvalidURIError の道を通す）
     [ "https://evil.example.com/", "//evil.example.com", "/\\evil.example.com", "javascript:alert(1)", "/recordings 12", "recordings", "/recordings\nSet-Cookie: x=1", "" ].each do |unsafe|
       post_login(redirect_to: unsafe)
-      assert_redirected_to root_path, "#{unsafe.inspect} は使ってはいけない"
+      assert_redirected_to recordings_path, "#{unsafe.inspect} は使ってはいけない"
       delete logout_path
     end
   end
@@ -142,21 +142,21 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test "redirect_to が配列なら使わない" do
     post_login(redirect_to: Array("/recordings/12"))
 
-    assert_redirected_to root_path
+    assert_redirected_to recordings_path
   end
 
-  test "ログイン済みでログイン画面を開くと、トップページへ移る" do
+  test "ログイン済みでログイン画面を開くと、録音一覧へ移る" do
     log_in_as(users(:mahi))
 
     get login_path
-    assert_redirected_to root_path
+    assert_redirected_to recordings_path
   end
 
-  test "ログイン済みでログインを送っても、トップページへ移る" do
+  test "ログイン済みでログインを送っても、録音一覧へ移る" do
     log_in_as(users(:mahi))
 
     post_login(email: "google-only@example.com", password: "anything123")
-    assert_redirected_to root_path
+    assert_redirected_to recordings_path
     assert_equal users(:mahi).id, session[:user_id]
   end
 

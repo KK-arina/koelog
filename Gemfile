@@ -45,6 +45,9 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  # N+1（一覧の件数だけ増えるクエリ）を見つける（#13）。設定は config/environments の development.rb と test.rb
+  gem "bullet", "~> 8.3", ">= 8.3.1"
 end
 
 group :development do

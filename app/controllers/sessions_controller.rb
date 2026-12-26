@@ -17,7 +17,7 @@ class SessionsController < ApplicationController
 
     if user
       log_in(user)
-      redirect_to @return_to || root_path, notice: "ログインしました"
+      redirect_to @return_to || recordings_path, notice: "ログインしました"
     else
       # メールとパスワードのどちらが違うかは言わない（パスワードの欄は Rails が値を入れないので空になる）
       @login_form.errors.add(:base, :login_failed)
@@ -39,7 +39,7 @@ class SessionsController < ApplicationController
     params.expect(session: %i[email password])
   end
 
-  # redirect_to パラメータが安全なパスのときだけ使う。それ以外は nil（ログイン後は root へ）
+  # redirect_to パラメータが安全なパスのときだけ使う。それ以外は nil（ログイン後は録音一覧へ）
   def safe_return_to
     path = params[:redirect_to]
     path if safe_redirect_path?(path)

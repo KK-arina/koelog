@@ -25,7 +25,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", login_path, text: "ログインはこちら"
   end
 
-  test "許可したメールなら、アカウントを作ってログインした状態で仮のトップページへ移る" do
+  test "許可したメールなら、アカウントを作ってログインした状態で録音一覧へ移る" do
     with_allowed_emails("new-user@example.com") do
       assert_difference("User.count", 1) { post_signup }
     end
@@ -33,7 +33,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     user = User.find_by!(email: "new-user@example.com")
     assert_equal user.id, session[:user_id]
     assert user.authenticate("password123")
-    assert_redirected_to root_path
+    assert_redirected_to recordings_path
 
     follow_redirect!
     assert_response :success
@@ -61,7 +61,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         post signup_path, params: { authenticity_token: token, user: VALID_PARAMS }
       end
 
-      assert_redirected_to root_path
+      assert_redirected_to recordings_path
       assert_not_equal old_session_id, session.id.to_s
     end
   end
@@ -120,19 +120,19 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
-  test "ログイン済みでアカウント作成を開くと、トップページへ移る" do
+  test "ログイン済みでアカウント作成を開くと、録音一覧へ移る" do
     log_in_as(users(:mahi))
 
     get signup_path
-    assert_redirected_to root_path
+    assert_redirected_to recordings_path
   end
 
-  test "ログイン済みでアカウント作成を送っても、作らずにトップページへ移る" do
+  test "ログイン済みでアカウント作成を送っても、作らずに録音一覧へ移る" do
     log_in_as(users(:mahi))
 
     with_allowed_emails("new-user@example.com") do
       assert_no_difference("User.count") { post_signup }
     end
-    assert_redirected_to root_path
+    assert_redirected_to recordings_path
   end
 end
