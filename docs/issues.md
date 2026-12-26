@@ -288,6 +288,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] 形式チェック（拡張子と、`Marcel` によるファイルの中身の判定の両方）・サイズ上限 600MB（VP-20 標準の MP3 128kbps で約10時間分）
 - [ ] Stimulus でファイル選択時の事前チェック・送信中の進捗（%）表示・二重送信防止
 - [ ] タイトル未入力時はファイル名（拡張子なし）を入れる
+- [ ] 終わるまでの目安を表示（1時間以上かかるときだけ。送信は止めない）。録音の長さはブラウザの `audio` 要素で読み、読めなければファイルのサイズから概算する。10分ごとのチャンクの数を n として、待ち時間は「(n - 1) ÷ 24 の商 × 24時間 ＋ 余り ÷ 6 の商 × 1時間」（1時間に6個・1日に24個まで送れるため）
 
 **完了条件:** MP3 / WAV はアップロードでき、それ以外の形式・600MB 超は日本語のエラーになること
 
@@ -348,8 +349,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] 戻り値は `{ text:, segments:, model: }` の Hash
 - [ ] エラーを種類ごとの例外に分ける（429 は `retry-after` を持つ `RateLimited`・5xx / タイムアウトは `Retryable`・4xx は `Fatal`）
 - [ ] API キーは `ENV.fetch("GROQ_API_KEY")`
-- [ ] モデル名は定数に直接書かず、`DEFAULT_GROQ_MODEL = "whisper-large-v3"` と `GROQ_MODEL = ENV.fetch("GROQ_MODEL", DEFAULT_GROQ_MODEL)` にする（モデルが廃止・自動転送されても Render の環境変数だけで切り替えられる。HabitFlow technical-notes 237）
-- [ ] 実際に使ったモデル名をレスポンスから取り、`asr_model` に保存する
+- [ ] モデル名は定数に直接書かず、`DEFAULT_GROQ_MODELS = "whisper-large-v3,whisper-large-v3-turbo"` と `GROQ_MODELS = ENV.fetch("GROQ_MODELS", DEFAULT_GROQ_MODELS).split(",")` にする。先に書いたモデルから使う（モデルが廃止・自動転送されても Render の環境変数だけで切り替えられる。HabitFlow technical-notes 237）
+- [ ] 送るモデルは引数で受け取る。実際に使ったモデル名をレスポンスから取り（なければ送ったモデル名）、`asr_model` に保存する
+- [ ] 2つのモデルの無料枠が別々に数えられるかを、実際に送って Limits 画面と 429 で確かめる。共有だったら `GROQ_MODELS` を `whisper-large-v3` だけにし、README の時間と #14・#22 の計算を半分の量に直す
 - [ ] 実装前に Groq の Rate Limits ページで上限と最大ファイルサイズを確認し、README の表を更新
 - [ ] WebMock を導入し、`WebMock.disable_net_connect!(allow_localhost: true)` でテスト中に本物の API を呼ばないようにする（無料枠を減らさない・API キーなしでも CI が通る）
 
@@ -376,11 +378,11 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] API を呼び、`text` / `segments`（録音全体の秒数に変換）/ `asr_model` / `engine` / `transcribed_at` を保存
 - [ ] `completed_chunks_count` を `update_all("completed_chunks_count = completed_chunks_count + 1")` で加算
-- [ ] 429 は `retry-after` 秒後に再実行（`resume_at` を保存）・5xx は回数制限つきでリトライ・4xx は失敗
+- [ ] 429 はもう片方のモデルに送る。どちらも 429 なら、短いほうの `retry-after` 秒後に再実行（`resume_at` を保存）・5xx は回数制限つきでリトライ・4xx は失敗
 - [ ] 同時に API を叩きすぎないよう、ジョブの同時実行数を1に制限（GoodJob の concurrency 制御）
 - [ ] 呼び出すクライアントは `chunk.engine` で選ぶ形にしておく（#40 で Gemini を足す）
 
-**完了条件:** 全チャンクが文字起こしされ、429 のときは待ってから再開すること
+**完了条件:** 全チャンクが文字起こしされ、429 のときはもう片方のモデルに送り、どちらも使えなければ待ってから再開すること
 
 ---
 
@@ -401,8 +403,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 3**　**Dependencies: #21**
 
 **タスク:**
-- [ ] 直近1時間・24時間の Groq の利用秒数を一覧に表示
-- [ ] Groq のチャンクを送る前に上限（定数で管理）を超えないか確認し、超える場合は空く時刻まで `wait_until` で後回し（`resume_at` を保存）
+- [ ] 直近1時間・24時間の Groq の利用秒数を一覧に表示（2つのモデルの合計。上限は60分・4時間）
+- [ ] `TranscriptionChunk.groq_usage_seconds_since` にモデルの指定を足し、モデルごとに数える（#12 では全モデルの合計）
+- [ ] Groq のチャンクを送る前に、`GROQ_MODELS` の順に上限（定数で管理。1モデルにつき1時間1,800秒・24時間7,200秒）を超えないモデルを探して送る。どちらも超える場合は、先に空くほうの時刻まで `wait_until` で後回し（`resume_at` を保存）
 - [ ] 上限の値は `config/x` に定数でまとめ、README の表と一致させる
 
 **完了条件:** 上限を超える長さの録音でも、エラーにならず時間をおいて最後まで処理されること
@@ -859,6 +862,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] VP-20 の4つの録音形式で同じ会話を録り、文字起こしの精度・処理時間・ファイルサイズを記録
 - [ ] 胸ポケット録音（Anti-Rustle Filter あり / なし）・会議モードでの比較
+- [ ] 同じ録音を `whisper-large-v3` と `whisper-large-v3-turbo` で文字起こしし、議事録にしたときの差を比べる
 - [ ] 結果を `docs/vp20_verification.md` にまとめ、README に推奨設定を書く
 
 **完了条件:** 推奨の録音設定が根拠つきで決まっていること

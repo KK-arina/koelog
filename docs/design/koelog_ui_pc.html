@@ -202,8 +202,8 @@
     <div class="card" style="padding:12px 14px;">
       <div class="row between" style="margin-bottom:8px;"><span style="font-size:12px;font-weight:800;">Groq の無料枠</span><span class="muted" style="font-size:11px;">上限に近いときは自動で待ってから再開します</span></div>
       <div class="meter">
-        <div><div class="row between" style="font-size:11.5px;margin-bottom:4px;"><span>直近1時間</span><span class="num">18分 / 120分</span></div><div class="bar"><i style="width:15%"></i></div></div>
-        <div><div class="row between" style="font-size:11.5px;margin-bottom:4px;"><span>直近24時間</span><span class="num">1時間42分 / 8時間</span></div><div class="bar"><i style="width:21%"></i></div></div>
+        <div><div class="row between" style="font-size:11.5px;margin-bottom:4px;"><span>直近1時間</span><span class="num">18分 / 60分</span></div><div class="bar"><i style="width:30%"></i></div></div>
+        <div><div class="row between" style="font-size:11.5px;margin-bottom:4px;"><span>直近24時間</span><span class="num">1時間42分 / 4時間</span></div><div class="bar"><i style="width:43%"></i></div></div>
       </div>
     </div>
     <div class="sample">見本のデータ</div>
@@ -280,6 +280,7 @@
       <div class="form-group"><label class="label">録音日（任意）</label><input class="input" type="date" value="2025-12-05"></div>
       <label class="check"><input type="checkbox" checked><span><b>話者を分ける（Gemini を使う）</b><br><span style="color:#6d28d9;font-size:11.5px;">Google の無料枠を使うため、送った音声が Google のサービス改善に使われます。社外秘の会議ではオフにしてください。</span></span></label>
       <div class="row" style="gap:10px;"><span class="btn btn-secondary" style="flex:1;">キャンセル</span><span class="btn btn-primary" style="flex:2;">アップロードして文字起こし</span></div>
+      <div class="note">1時間以上かかる録音では、ボタンの上に「終わるまで約27時間かかります。その間、このページと PC を開いたままにしてください」のように目安を出す（送信はできる）。</div>
     </div>
   </div>
 </div>
@@ -343,11 +344,11 @@
     <div class="row between"><div class="page-title" style="margin:0;">12/10 全体研修</div><span class="st st-blue">文字起こし中</span></div>
     <div class="muted" style="margin-top:4px;">録音日 2025/12/10 ・ 7時間52分 ・ 251210_0003.MP3</div>
     <div class="steps"><span class="done">✓ アップロード</span><span class="done">✓ 変換</span><span class="now">文字起こし</span><span>完了</span></div>
-    <div class="banner banner-warn">⏳ <b>無料枠の上限のため、15:40 ごろに再開します。</b><br>1時間に文字起こしできる量（120分）に達しました。このページを開いたままにしておけば、ほかの作業をしていて大丈夫です。</div>
+    <div class="banner banner-warn">⏳ <b>無料枠の上限のため、15:40 ごろに再開します。</b><br>1時間に文字起こしできる量（60分）に達しました。このページを開いたままにしておけば、ほかの作業をしていて大丈夫です。</div>
     <div class="card">
       <div class="row between" style="font-size:13px;margin-bottom:8px;"><b>文字起こし中（12 / 48）</b><span class="muted">25%</span></div>
       <div class="bar" style="height:12px;"><i style="width:25%;background:#f59e0b;"></i></div>
-      <div class="hint" style="margin-top:10px;">8時間の録音は、無料枠の範囲で数時間かけて少しずつ処理します。</div>
+      <div class="hint" style="margin-top:10px;">8時間の録音は、無料枠の範囲で翌日までかけて少しずつ処理します（約27時間）。</div>
     </div>
   </div>
 </div>

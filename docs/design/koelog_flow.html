@@ -149,7 +149,7 @@
     <tr><td>検索ボックス</td><td>03（検索結果）</td><td>タイトルと全文が対象。見つかった前後の約80文字を表示し、検索語に色を付ける</td></tr>
     <tr><td>録音カード</td><td>05 録音詳細</td><td>状態バッジ・録音日・長さ・話者識別モードのマーク</td></tr>
     <tr><td>カードの「削除」（PC のみ）</td><td>M-1</td><td>処理中は表示しない。スマホは押し間違いを防ぐため詳細ページから削除</td></tr>
-    <tr><td>Groq の利用量メーター</td><td>—</td><td>直近1時間（上限120分）・直近24時間（上限8時間）</td></tr>
+    <tr><td>Groq の利用量メーター</td><td>—</td><td>2つのモデルの合計。直近1時間（上限60分）・直近24時間（上限4時間）</td></tr>
     <tr><td>Empty State「最初の録音をアップロード」</td><td>04 アップロード</td><td>録音0件のとき</td></tr>
   </table></div>
 
@@ -158,6 +158,7 @@
     <tr><th>要素</th><th>遷移先</th><th>備考</th></tr>
     <tr><td>ファイル選択 / ドラッグ&amp;ドロップ</td><td>—</td><td><code>.mp3</code> / <code>.wav</code>、600MB まで（VP-20 標準の MP3 128kbps で約10時間分）</td></tr>
     <tr><td>タイトル（必須）/ 録音日（任意）</td><td>—</td><td>タイトル未入力時はファイル名を初期値にする</td></tr>
+    <tr><td>終わるまでの目安</td><td>—</td><td>録音の長さから計算し、1時間以上かかるときだけ「終わるまで約27時間かかります」のように表示（送信はできる）</td></tr>
     <tr><td>話者を分ける（Gemini を使う）</td><td>—</td><td>初期値はオフ。チェックすると「送った音声が Google のサービス改善に使われます。社外秘の会議ではオフに」を表示</td></tr>
     <tr><td>アップロードして文字起こし</td><td>05-A 詳細（処理中）</td><td>送信中はボタンを無効化し進捗（%）を表示</td></tr>
     <tr><td>キャンセル</td><td>03 録音一覧</td><td></td></tr>
@@ -294,13 +295,14 @@
   └─ 話者名を変更 → M-2（話者1 → 山田）→ 全文・タイムスタンプ・コピー・ダウンロードに反映</div>
 
   <h2>フロー5：無料枠の上限に近いとき（Groq）</h2>
-  <div class="flow-diagram">TranscribeChunkJob の実行前に、Groq の直近1時間・24時間の利用量を計算
-  ├─ 余裕あり → そのまま送る
-  └─ 上限を超える → recordings.resume_at を設定 → wait_until でジョブを予約
+  <div class="flow-diagram">TranscribeChunkJob の実行前に、Groq の直近1時間・24時間の利用量をモデルごとに計算
+  ├─ whisper-large-v3 に余裕あり → v3 に送る
+  ├─ v3 は上限・turbo に余裕あり → whisper-large-v3-turbo に送る
+  └─ どちらも上限を超える → recordings.resume_at を設定 → wait_until でジョブを予約
         05-A に「無料枠の上限のため HH:MM ごろに再開します」
         ↓ resume_at になったら自動で再開
 
-Groq が 429 を返した → retry-after の秒数だけ待って再実行</div>
+Groq が 429 を返した → もう片方のモデルに送る → どちらも 429 なら、短いほうの retry-after だけ待って再実行</div>
 
   <h2>フロー6：失敗・中断</h2>
   <div class="flow-diagram">ファイルが壊れている / 形式が違う → failed（invalid_audio）

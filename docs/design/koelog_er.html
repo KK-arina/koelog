@@ -225,7 +225,7 @@
         <div class="group-note">— 文字起こしの結果 —</div>
         <div class="field"><span class="field-name">text<span class="null">NULL可</span></span><span class="field-type">text</span><span class="field-desc">このチャンクの文字起こし</span></div>
         <div class="field"><span class="field-name">segments<span class="nn">NOT NULL</span></span><span class="field-type">jsonb</span><span class="field-desc">デフォルト <code>[]</code>。<code>[{ "start": 612.4, "end": 616.0, "text": "…", "speaker": "spk_1" }]</code>。start / end は <strong>録音全体での秒数</strong>。<code>speaker</code> は話者識別モードだけ</span></div>
-        <div class="field"><span class="field-name">asr_model<span class="null">NULL可</span></span><span class="field-type">string(50)</span><span class="field-desc">実際に使ったモデル（例：<code>whisper-large-v3</code>）。<code>model_name</code> は予約語のため使わない</span></div>
+        <div class="field"><span class="field-name">asr_model<span class="null">NULL可</span></span><span class="field-type">string(50)</span><span class="field-desc">実際に使ったモデル（例：<code>whisper-large-v3</code>）。Groq の利用量をモデルごとに数えるときにも使う（#22）。<code>model_name</code> は予約語のため使わない</span></div>
         <div class="field"><span class="field-name">created_at / updated_at</span><span class="field-type">datetime</span><span class="field-desc"></span></div>
         <div class="constraint-note">※ UNIQUE (recording_id, position)</div>
         <div class="index-note">※ INDEX (engine, transcribed_at) — Groq の直近1時間・24時間の利用量の集計</div>
@@ -300,7 +300,7 @@
     <ul>
       <li><strong>音声は一時保存だけ。</strong> <code>tmp/recordings/{id}/</code> に置き、完了・失敗・削除のいずれでも消す。完了・失敗のときは <code>audio_purged_at</code> に記録する（削除のときは行ごと消えるので記録しない）。ディスクに置くのは元ファイルと処理中のチャンク1つだけ。</li>
       <li><strong>API のエラー本文やファイルの中身は保存しない。</strong> <code>error_code</code> だけを保存し、画面の文言は <code>error_code</code> から作る（technical-notes 77・220）。</li>
-      <li><strong>API 利用量の専用テーブルは作らない。</strong> <code>SUM(duration_seconds) WHERE engine = groq AND transcribed_at &gt;= 24時間前</code> で計算するので、日付が変わったときにリセットする cron が要らない（Render 無料プランではスリープ中に cron が動かない。technical-notes 176）。ちょうど24時間前のチャンクも含める。録音を削除するとチャンクも消えるので、実際より少なく出ることがあるが、そのときは Groq が返す 429 の <code>retry-after</code> に従って待てばよいので割り切る。</li>
+      <li><strong>API 利用量の専用テーブルは作らない。</strong> <code>SUM(duration_seconds) WHERE engine = groq AND transcribed_at &gt;= 24時間前</code> で計算する（Groq の上限はモデルごとなので、#22 で <code>asr_model</code> でも分ける）ので、日付が変わったときにリセットする cron が要らない（Render 無料プランではスリープ中に cron が動かない。technical-notes 176）。ちょうど24時間前のチャンクも含める。録音を削除するとチャンクも消えるので、実際より少なく出ることがあるが、そのときは Groq が返す 429 の <code>retry-after</code> に従って待てばよいので割り切る。</li>
       <li><strong>segments は jsonb にまとめる。</strong> 2時間の録音で約1,000件になる発言を別テーブルにしても行数が増えるだけで、検索の予定もない。<code>default: [], null: false</code> を必ず付ける（technical-notes 151）。</li>
       <li><strong>engine をチャンクごとに持つ。</strong> 話者識別モードの途中で Gemini の無料枠を使い切ったら、残りのチャンクを Groq に切り替えて続ける（録音を失敗にしない）。Groq の利用量の計算からも Gemini のチャンクを外せる。</li>
       <li><strong>話者名の変更。</strong> 全文を編集していなければ segments から作り直す。編集済みなら、行頭の「話者1：」だけを新しい名前に置き換える。</li>
