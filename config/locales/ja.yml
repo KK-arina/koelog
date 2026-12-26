@@ -13,6 +13,7 @@ ja:
       user: ユーザー
       user_identity: 外部ログインの連携
       recording: 録音
+      transcription_chunk: 文字起こしチャンク
     attributes:
       user:
         name: ユーザー名
@@ -27,6 +28,11 @@ ja:
         user: ユーザー
         title: タイトル
         recorded_on: 録音日
+      transcription_chunk:
+        recording: 録音
+        position: 順番
+        start_seconds: 開始位置
+        duration_seconds: 長さ
     errors:
       models:
         user:

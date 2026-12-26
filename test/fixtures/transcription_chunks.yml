@@ -1,0 +1,20 @@
+# recordings(:processing) のチャンク。600秒 × 10個で 6,000秒、先頭の4個が完了（4 / 10）
+# transcribed_at は過去の日時に固定する（直近24時間の利用量のテストに混ざらないように）
+<% 10.times do |i| %>
+processing_<%= i %>:
+  recording: processing
+  position: <%= i %>
+  start_seconds: <%= i * 600 %>
+  duration_seconds: 600
+<% if i < 4 %>
+  status: completed
+  attempts: 1
+  text: 研修の<%= i + 1 %>番目の部分です。
+  segments:
+    - start: <%= i * 600 + 1.5 %>
+      end: <%= i * 600 + 4.0 %>
+      text: 研修の<%= i + 1 %>番目の部分です。
+  asr_model: whisper-large-v3
+  transcribed_at: 2026-12-10 18:0<%= i %>:00 +09:00
+<% end %>
+<% end %>
