@@ -32,7 +32,7 @@ module Authentication
 
   # 戻り先は GET のときだけ付ける（POST などの送信先に GET で戻ると壊れたページになるため）。
   # HEAD は GET と同じルートを通るが request.get? は false になるので、HEAD も GET と同じに扱う（Brakeman の VerbConfusion）。
-  # トップページ（/）は付けない（ログイン後は root に戻るので同じ）
+  # トップページ（/）は付けない（ログイン後は録音一覧へ移るので同じ）
   def login_return_path
     return unless request.get? || request.head?
     return if request.fullpath == root_path
@@ -40,9 +40,9 @@ module Authentication
     request.fullpath
   end
 
-  # ログイン済みでログイン・アカウント作成を開いたら root へ（#13 で録音一覧に変える）
+  # ログイン済みでログイン・アカウント作成を開いたら録音一覧へ（#7・#13）
   def redirect_if_logged_in
-    redirect_to root_path if logged_in?
+    redirect_to recordings_path if logged_in?
   end
 
   # ログインする。セッション固定攻撃を防ぐため、ログイン状態にする前にセッションを作り直す

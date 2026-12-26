@@ -41,8 +41,15 @@ ja:
               not_allowed: は登録が許可されていません
             password:
               password_too_long: は72バイト以内で入力してください（日本語は1文字3バイト）
-  # recordings.error_code を画面に出すときの文（Recording#error_message）
   recordings:
+    # recordings.status を画面のバッジに出すときの文（RecordingsHelper）
+    statuses:
+      uploaded: 待機中
+      splitting: 変換中
+      transcribing: 文字起こし中
+      completed: 完了
+      failed: 失敗
+    # recordings.error_code を画面に出すときの文（Recording#error_message）
     error_messages:
       invalid_audio: ファイルを読み込めませんでした
       ffmpeg_failed: 音声の変換に失敗しました
