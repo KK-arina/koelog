@@ -289,6 +289,8 @@ UNIQUE INDEX index_transcription_chunks_on_recording_id_and_position (recording_
 INDEX index_transcription_chunks_on_engine_and_transcribed_at (engine, transcribed_at)   -- Groq の直近24時間・1時間の利用量の集計
 ```
 
+**バリデーション:** position は0以上の整数 / start_seconds は0以上 / duration_seconds は0より大きい。`(recording_id, position)` の重複は、画面から入力しないのでモデルでは調べず、DB の UNIQUE だけで止める
+
 <br>
 
 > `t.references :recording` は自動で単独のインデックスを作るが、上の複合 UNIQUE インデックスの先頭列が `recording_id` なので不要。`index: false` を付けて重複インデックスを作らない（HabitFlow technical-notes 150）。user_identities・prompt_templates・recordings の `t.references :user` も同じ理由で `index: false` にする。
@@ -298,7 +300,7 @@ INDEX index_transcription_chunks_on_engine_and_transcribed_at (engine, transcrib
 **設計のポイント:**
 - **列名に `model_name` を使わない。** ActiveRecord の予約語のため `asr_model` にする（HabitFlow technical-notes 45）<br>
 - **segments は jsonb にまとめる。** 2時間の録音で約1,000件になる発言を別テーブルにしても行数が増えるだけ。`default: [], null: false` を必ず付ける（technical-notes 151）<br>
-- **API 利用量は専用テーブルを作らない。** `SUM(duration_seconds) WHERE engine = groq AND transcribed_at >= 24時間前` で計算する。日付が変わったときにリセットする cron が要らない（Render 無料プランでは深夜の cron が動かないため。technical-notes 176）<br>
+- **API 利用量は専用テーブルを作らない。** `SUM(duration_seconds) WHERE engine = groq AND transcribed_at >= 24時間前` で計算する。日付が変わったときにリセットする cron が要らない（Render 無料プランでは深夜の cron が動かないため。technical-notes 176）。ちょうど24時間前のチャンクも含める。録音を削除するとチャンクも消えるので、実際より少なく出ることがあるが、そのときは Groq が返す 429 の `retry-after` に従って待てばよいので割り切る<br>
 - **engine をチャンクごとに持つ理由：** 話者識別モードの途中で Gemini の無料枠を使い切ったとき、残りのチャンクを Groq に切り替えて続けるため。Groq の利用量の計算からも Gemini のチャンクを外せる
 
 <br>

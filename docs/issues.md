@@ -258,6 +258,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] インデックスは `(engine, transcribed_at)`（Groq の利用量の集計用）
 - [ ] `enum :status`・`enum :engine, { groq: 0, gemini: 1 }`・`scope :transcribed_since, ->(time) { where(transcribed_at: time..) }`
 - [ ] `TranscriptionChunk.groq_usage_seconds_since(time)`（`groq.transcribed_since(time).sum(:duration_seconds)`）
+- [ ] 検証：`position` は0以上の整数・`start_seconds` は0以上・`duration_seconds` は0より大きい。`(recording_id, position)` の重複は DB の UNIQUE だけで止める
 - [ ] `Recording` に `has_many :transcription_chunks, -> { order(:position) }, dependent: :delete_all`（クラスができる前に書くと録音の削除が落ちるため、#11 では書かない）
 
 **完了条件:** モデルテストが通り、利用量の集計が1クエリで返ること
