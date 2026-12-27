@@ -5,12 +5,27 @@ const RETRY_DELAYS = [1000, 2000, 4000, 8000, 16000]
 // 1回分（8MB）がこの時間で終わらなければ、切れたとみなす
 const TIMEOUT = 10 * 60 * 1000
 
+// 終わるまでの目安。Groq の無料枠では、10分ごとの音声を1時間に6個・1日に24個まで送れる（README の「無料枠の制約と対策」）
+const CHUNK_SECONDS = 600
+const CHUNKS_PER_HOUR = 6
+const CHUNKS_PER_DAY = 24
+// 長さを読めないときに、サイズから概算するための1秒あたりのバイト数（VP-20 の MP3 128kbps と、WAV 22.05kHz・16bit・ステレオ）
+const BYTES_PER_SECOND = { mp3: 16000, wav: 88200 }
+// 長さがこの時間（ミリ秒）で読めなければ、サイズから概算する
+const DURATION_TIMEOUT = 10 * 1000
+
+// 無料枠が空くのを待つ時間（時間単位）。1時間分の6個は待たずに送れるので、そこまでは 0
+function waitHours(seconds) {
+  const waiting = Math.max(Math.ceil(seconds / CHUNK_SECONDS), 1) - 1
+  return Math.floor(waiting / CHUNKS_PER_DAY) * 24 + Math.floor((waiting % CHUNKS_PER_DAY) / CHUNKS_PER_HOUR)
+}
+
 // 録音のアップロード（#14）。
 // 1. ファイルを選んだとき、形式とサイズを確かめる（同じ確認をサーバーでも行う）
 // 2. 送信ボタンで、音声を 8MB ずつ順番に送り、進捗を出す。Turbo のフォーム送信（fetch）では進捗が取れないので XMLHttpRequest を使う
 // 3. 送り終えたらトークンを入れて、タイトルなどのフォームをいつもどおり Turbo で送る
 export default class extends Controller {
-  static targets = [ "amount", "bar", "chosen", "drop", "error", "file", "fill", "name", "note", "percent", "progress", "size", "submit", "title", "token" ]
+  static targets = [ "amount", "bar", "chosen", "drop", "error", "estimate", "file", "fill", "name", "note", "percent", "progress", "size", "submit", "title", "token" ]
   static values = { url: String, maxBytes: Number, chunkBytes: Number, extensions: Array, messages: Object }
 
   connect() {
@@ -37,9 +52,10 @@ export default class extends Controller {
 
     this.file = file
     this.nameTarget.textContent = file.name
-    this.sizeTarget.textContent = this.megabytes(file.size)
+    this.sizeTarget.textContent = this.fileSize(file.size)
     this.chosenTarget.hidden = false
     this.fillTitle(file.name)
+    this.estimate(file)
   }
 
   dragOver(event) {
@@ -75,6 +91,44 @@ export default class extends Controller {
 
     this.autoTitle = filename.replace(/\.[^.]*$/, "").slice(0, 100)
     this.titleTarget.value = this.autoTitle
+  }
+
+  // --- 終わるまでの目安 ---
+
+  // 1時間以上かかるときだけ出す。送信は止めない
+  async estimate(file) {
+    const seconds = await this.duration(file) || this.roughDuration(file)
+    // 長さを読んでいる間に、ほかのファイルに変えたときは出さない
+    if (this.file !== file) return
+
+    const hours = waitHours(seconds)
+    if (hours < 1) return
+
+    this.estimateTarget.textContent = `終わるまで約${hours}時間かかります。その間、このページと PC を開いたままにしてください。`
+    this.estimateTarget.hidden = false
+  }
+
+  // ブラウザの audio 要素で長さ（秒）を読む。読めなければ null
+  duration(file) {
+    return new Promise((resolve) => {
+      const audio = document.createElement("audio")
+      const url = URL.createObjectURL(file)
+      const finish = () => {
+        clearTimeout(timer)
+        resolve(Number.isFinite(audio.duration) ? audio.duration : null)
+        audio.onloadedmetadata = audio.onerror = null
+        audio.removeAttribute("src")
+        URL.revokeObjectURL(url)
+      }
+      const timer = setTimeout(finish, DURATION_TIMEOUT)
+      audio.onloadedmetadata = audio.onerror = finish
+      audio.preload = "metadata"
+      audio.src = url
+    })
+  }
+
+  roughDuration(file) {
+    return file.size / BYTES_PER_SECOND[file.name.toLowerCase().endsWith(".wav") ? "wav" : "mp3"]
   }
 
   // --- 送る ---
@@ -225,6 +279,7 @@ export default class extends Controller {
     this.tokenTarget.value = ""
     this.errorTarget.textContent = ""
     this.chosenTarget.hidden = true
+    this.estimateTarget.hidden = true
   }
 
   forget() {
@@ -241,12 +296,14 @@ export default class extends Controller {
     const sent = Math.min(bytes, this.file.size)
     const percent = Math.floor((sent * 100) / this.file.size)
     this.percentTarget.textContent = `送信中… ${percent}%`
-    this.amountTarget.textContent = `${this.megabytes(sent)} / ${this.megabytes(this.file.size)}`
+    this.amountTarget.textContent = `${this.fileSize(sent)} / ${this.fileSize(this.file.size)}`
     this.fillTarget.style.width = `${percent}%`
     this.barTarget.setAttribute("aria-valuenow", percent)
   }
 
-  megabytes(bytes) {
-    return `${(bytes / 1024 / 1024).toFixed(1)}MB`
+  // 小さいファイルが「0.0MB」にならないよう、0.1MB より小さいときは KB で出す
+  fileSize(bytes) {
+    const megabytes = bytes / 1024 / 1024
+    return megabytes < 0.1 ? `${Math.ceil(bytes / 1024)}KB` : `${megabytes.toFixed(1)}MB`
   }
 }
