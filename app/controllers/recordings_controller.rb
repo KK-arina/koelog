@@ -4,4 +4,25 @@ class RecordingsController < ApplicationController
   def index
     @recordings = current_user.recordings.for_list.load
   end
+
+  # 見つからない録音も、ほかの人の録音も 404（あることを知らせない）
+  def show
+    @recording = current_user.recordings.for_list.find(params[:id])
+  end
+
+  def new
+    @recording = Recording.new
+  end
+
+  # 音声は先に AudioUploadsController で受け取ってある。ここでは録音を作り、音声を録音のフォルダへ移す
+  def create
+    @recording = current_user.recordings.new(params.expect(recording: %i[title recorded_on]))
+    @upload = AudioUpload.find(user: current_user, token: params[:upload_token])
+
+    if @recording.save_with_upload(@upload)
+      redirect_to @recording, notice: "アップロードしました"
+    else
+      render :new, status: :unprocessable_content
+    end
+  end
 end

@@ -125,6 +125,23 @@ class RecordingTest < ActiveSupport::TestCase
     assert other.tmp_audio_dir.join("original.mp3").exist?
   end
 
+  test "音声を移せなかったら、録音も残さず例外にする" do
+    path = file_fixture("short.mp3")
+    upload = AudioUpload.start(user: users(:mahi), filename: "a.mp3", byte_size: path.size)
+    path.open("rb") { |io| upload.append(io, offset: 0, length: path.size) }
+    # 録音のフォルダを置く場所に同じ名前のファイルを置き、移せない状態を作る
+    root = Rails.configuration.x.tmp_audio_root
+    FileUtils.rm_rf(root)
+    FileUtils.mkdir_p(root.dirname)
+    File.write(root, "")
+
+    assert_no_difference -> { Recording.count } do
+      assert_raises(SystemCallError) { users(:mahi).recordings.new(title: "移せない録音").save_with_upload(upload) }
+    end
+  ensure
+    FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
+  end
+
   test "フォルダを消せなかったら例外にし、日時を記録しない" do
     recording = recordings(:meeting)
     put_tmp_audio(recording)

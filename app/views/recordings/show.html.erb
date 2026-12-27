@@ -1,0 +1,27 @@
+<% content_for :title, "#{@recording.title} | KoeLog" %>
+
+<%# 録音詳細（#14 は最小の形）。画面は docs/screen_flow.md の 05、モックアップは koelog_ui_pc.html・koelog_ui_sp.html の 05-A・05-C %>
+<%# 進捗の自動更新は #23、完了の表示は #24、削除は #28、失敗したときの案内は #29 で足す %>
+<p class="mb-1">
+  <%= link_to recordings_path, class: "inline-block py-2 text-[13px] font-bold text-brand hover:text-brand-dark" do %><span aria-hidden="true">← </span>一覧に戻る<% end %>
+</p>
+
+<div class="flex items-center justify-between gap-3">
+  <h1 class="min-w-0 text-lg font-extrabold break-words text-slate-800 md:text-[19px]"><%= @recording.title %></h1>
+  <div class="shrink-0"><%= recording_status_badge(@recording) %></div>
+</div>
+<p class="mt-1 text-xs break-all text-slate-500">
+  <%= safe_join([ ("録音日 #{@recording.recorded_on.strftime("%Y/%m/%d")}" if @recording.recorded_on), recording_duration(@recording.duration_seconds), @recording.original_filename ].compact, " ・ ") %>
+</p>
+
+<% if @recording.failed? %>
+  <section class="mt-3.5 rounded-xl border border-red-200 bg-white px-4 py-3.5 shadow-sm">
+    <h2 class="mb-1.5 text-[15px] font-extrabold text-red-800">文字起こしできませんでした</h2>
+    <p class="text-[13px] leading-relaxed text-slate-700"><%= @recording.error_message || I18n.t("recordings.error_messages.unknown") %></p>
+  </section>
+<% elsif @recording.uploaded? %>
+  <section class="mt-3.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
+    <h2 class="mb-1.5 text-[15px] font-extrabold text-slate-800">音声を受け取りました</h2>
+    <p class="text-[13px] leading-relaxed text-slate-700">文字起こしの機能は、まだ準備中です。</p>
+  </section>
+<% end %>

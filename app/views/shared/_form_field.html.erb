@@ -1,5 +1,5 @@
 <%# locals: (form:, attribute:, type:, required: false, hint: nil, html: {}) -%>
-<%# フォームの入力欄1つ（ラベル・入力欄・案内・エラー文）。#6 のアカウント作成・#7 のログイン・#34 の設定で使う %>
+<%# フォームの入力欄1つ（ラベル・入力欄・案内・エラー文）。#6 のアカウント作成・#7 のログイン・#14 のアップロード・#34 の設定で使う %>
 <%# type は :text_field / :email_field / :password_field。html は入力欄に足す属性（autocomplete・maxlength など） %>
 <%# エラー文と案内は aria-describedby で入力欄と結び、読み上げソフトでも、どの欄のエラーかが分かるようにする %>
 <% errors = form.object.errors.full_messages_for(attribute) %>

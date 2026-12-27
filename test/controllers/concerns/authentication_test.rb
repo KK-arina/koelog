@@ -24,6 +24,8 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
         get "secret" => "authentication_test/secrets#show"
         post "secret" => "authentication_test/secrets#create"
         get "recordings" => "recordings#index", as: :recordings
+        get "recordings/new" => "recordings#new", as: :new_recording
+        get "recordings/:id" => "recordings#show", as: :recording
         root "home#index"
       end
       yield

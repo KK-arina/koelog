@@ -35,9 +35,10 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "header a[href=?]", root_path, text: /KoeLog/
     assert_select "nav[aria-label=?]", "メインメニュー" do
-      # アップロード・設定は、まだ画面がないので押せない表示
-      assert_select "span[role=link][aria-disabled=true]", count: 2
-      assert_select "a", count: 1
+      # 設定は、まだ画面がないので押せない表示
+      assert_select "span[role=link][aria-disabled=true]", count: 1
+      assert_select "a", count: 2
+      assert_select "a[href=?]", new_recording_path, text: "アップロード"
       assert_select "a[aria-current=page][href=?]", recordings_path, text: "録音一覧"
       assert_select "form[action=?][method=post]", logout_path do
         assert_select "input[name=_method][value=delete]"
@@ -53,7 +54,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "header[data-controller=menu]"
     assert_select "button[aria-controls=mobile-menu][aria-expanded=false][aria-label=?]", "メニューを開く"
     assert_select "#mobile-menu[hidden]" do
-      assert_select "span[role=link][aria-disabled=true]", count: 2
+      assert_select "span[role=link][aria-disabled=true]", count: 1
+      assert_select "a[href=?]", new_recording_path, text: "アップロード"
       assert_select "a[href=?]", recordings_path, text: "録音一覧"
       assert_select "form[action=?] button", logout_path, text: "ログアウト"
       assert_select "button[aria-label=?]", "メニューを閉じる"

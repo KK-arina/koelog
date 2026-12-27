@@ -347,6 +347,7 @@ DEPENDENCIES
   debug
   good_job (~> 4.24, >= 4.24.3)
   importmap-rails
+  marcel (~> 1.2, >= 1.2.1)
   pg (~> 1.1)
   propshaft
   puma (>= 5.0)

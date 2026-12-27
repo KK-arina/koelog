@@ -33,6 +33,7 @@ Rails.application.configure do
 
   # 録音の一時フォルダ（#11）。テストの録音も id が 1 から始まるので、開発の tmp/recordings と分ける
   config.x.tmp_audio_root = Rails.root.join("tmp/recordings_test/main")
+  config.x.tmp_upload_root = Rails.root.join("tmp/uploads_test/main")
 
   # Print deprecation notices to the stderr.
   config.active_support.deprecation = :stderr

@@ -7,6 +7,8 @@ class Recording < ApplicationRecord
   enum :transcription_mode, { standard: 0, speaker: 1 }
 
   validates :title, presence: true, length: { maximum: 100 }
+  # アップロードの画面から作るときだけ調べる（#14）。文言は「音声ファイルを選んでください」
+  validates :original_filename, presence: true, on: :upload
 
   # 録音一覧（#13）：新しい順。同じ時刻なら id の大きい順。全文は長い（8時間で約18万文字）ので読み込まない
   scope :for_list, -> { select(column_names - Array("transcript_text")).order(created_at: :desc, id: :desc) }
@@ -27,6 +29,23 @@ class Recording < ApplicationRecord
     return if error_code.blank?
 
     I18n.t(error_code, scope: "recordings.error_messages", default: :unknown)
+  end
+
+  # 送り終えた音声つきで保存する（#14）。upload が nil（選んでいない・途中・期限切れ）なら検証エラーになる。
+  # ファイルの移動は DB の外の操作なので、保存が確定してから行う。移動できなければ録音も残さない
+  def save_with_upload(upload)
+    if upload&.complete?
+      assign_attributes(original_filename: upload.filename, content_type: upload.content_type, byte_size: upload.byte_size)
+    end
+    return false unless save(context: :upload)
+
+    begin
+      upload.move_to(tmp_audio_dir)
+    rescue SystemCallError
+      destroy!
+      raise
+    end
+    true
   end
 
   # アップロードされた音声を、文字起こしが終わるまで置くフォルダ。

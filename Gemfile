@@ -26,6 +26,10 @@ gem "rails-i18n", "~> 8.1.0"
 # バックグラウンドのジョブ（文字起こし）を動かす（#10）。ジョブは PostgreSQL に保存するので Redis は要らない
 gem "good_job", "~> 4.24", ">= 4.24.3"
 
+# 音声ファイルの形式を、拡張子ではなく中身から判定する（#14）。Rails の依存で入っているが、
+# Active Storage を読み込んでいないので、ここに書かないとアプリから使えない
+gem "marcel", "~> 1.2", ">= 1.2.1"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
