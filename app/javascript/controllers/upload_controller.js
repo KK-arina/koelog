@@ -52,7 +52,7 @@ export default class extends Controller {
 
     this.file = file
     this.nameTarget.textContent = file.name
-    this.sizeTarget.textContent = this.megabytes(file.size)
+    this.sizeTarget.textContent = this.fileSize(file.size)
     this.chosenTarget.hidden = false
     this.fillTitle(file.name)
     this.estimate(file)
@@ -296,12 +296,14 @@ export default class extends Controller {
     const sent = Math.min(bytes, this.file.size)
     const percent = Math.floor((sent * 100) / this.file.size)
     this.percentTarget.textContent = `送信中… ${percent}%`
-    this.amountTarget.textContent = `${this.megabytes(sent)} / ${this.megabytes(this.file.size)}`
+    this.amountTarget.textContent = `${this.fileSize(sent)} / ${this.fileSize(this.file.size)}`
     this.fillTarget.style.width = `${percent}%`
     this.barTarget.setAttribute("aria-valuenow", percent)
   }
 
-  megabytes(bytes) {
-    return `${(bytes / 1024 / 1024).toFixed(1)}MB`
+  // 小さいファイルが「0.0MB」にならないよう、0.1MB より小さいときは KB で出す
+  fileSize(bytes) {
+    const megabytes = bytes / 1024 / 1024
+    return megabytes < 0.1 ? `${Math.ceil(bytes / 1024)}KB` : `${megabytes.toFixed(1)}MB`
   }
 }
