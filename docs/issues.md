@@ -885,7 +885,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] Bullet（N+1・不要な includes）
 - [ ] 一覧・検索で `transcript_text` を全部読み込まない
-- [ ] 2時間の録音の処理中に、Render のメモリが 512MB を超えないことを Metrics で確認（超える場合は `WEB_CONCURRENCY=1` を検討）
+- [ ] 2時間の録音の処理中に、メモリが 512MB を超えないことを確認（Render の無料プランでは、Metrics のメモリを見られないため、次の2つで確かめる。超える場合は `WEB_CONCURRENCY=1` を検討）
+  - 手元で本番イメージを `--memory=512m --cpus=0.1` で起動し、処理中の使用量を `docker stats` で見る
+  - 本番で処理したあと、Render の Events と Logs に、処理中の再起動がないことを見る
 
 **完了条件:** 一覧のクエリ数が録音の件数に比例しないこと
 
