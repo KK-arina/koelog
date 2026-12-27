@@ -31,6 +31,10 @@ threads threads_count, threads_count
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.
 port ENV.fetch("PORT", 3000)
 
+# 1回のリクエストの大きさの上限（#14）。超えたら、本文を受け取らずに 413 で断る。
+# 音声は 8MB ずつ分けて送ってくる（AudioUpload::CHUNK_BYTES）ので、10MB あれば足りる
+http_content_length_limit 10 * 1024 * 1024
+
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
