@@ -40,5 +40,8 @@ module Koelog
 
     # アップロードされた音声を、文字起こしが終わるまで置くフォルダ（#11）。テストだけ test.rb で別の場所にする
     config.x.tmp_audio_root = Rails.root.join("tmp/recordings")
+
+    # 送っている途中の音声を置く場所（#14）。同じ tmp の下なので、録音のフォルダへは移動だけで済む
+    config.x.tmp_upload_root = Rails.root.join("tmp/uploads")
   end
 end

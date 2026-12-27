@@ -56,3 +56,10 @@ ja:
       api_error: 文字起こしサービスでエラーが続きました
       interrupted: 処理が中断されました
       unknown: 文字起こしできませんでした
+  # 音声ファイルの受け取り（#14）。送る前の確認（upload_controller.js）とサーバーで、同じ文を使う
+  audio_uploads:
+    errors:
+      invalid_type: MP3 か WAV のファイルを選んでください
+      too_large: 600MB までのファイルを選んでください
+      empty: ファイルの中身が空です。別のファイルを選んでください
+      name_too_long: ファイル名が長すぎます。255文字以内に変えてから選んでください
