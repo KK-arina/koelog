@@ -1,11 +1,11 @@
 <%# locals: (recording:) -%>
-<%# 録音一覧のカード1枚（#13）。詳細ページへのリンクは #14 で付ける %>
+<%# 録音一覧のカード1枚（#13）。タイトルのリンクを after でカード全体に広げ、どこを押しても詳細ページへ移る（#14） %>
 <% duration = recording_duration(recording.duration_seconds) %>
-<li id="<%= dom_id(recording) %>" class="rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-sm md:px-4 md:py-3.5">
+<li id="<%= dom_id(recording) %>" class="relative rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-sm focus-within:border-brand hover:border-brand md:px-4 md:py-3.5">
   <div class="flex items-center justify-between gap-3">
     <div class="min-w-0">
       <h2 class="text-sm font-bold break-words text-slate-800">
-        <%= recording.title %>
+        <%= link_to recording.title, recording, class: "after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand" %>
         <% if recording.speaker? %>
           <span class="ml-1 inline-block rounded-full bg-violet-100 px-2 text-[10.5px] font-bold whitespace-nowrap text-violet-700">話者識別</span>
         <% end %>

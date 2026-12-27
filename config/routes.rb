@@ -11,8 +11,8 @@ Rails.application.routes.draw do
   post "login" => "sessions#create"
   delete "logout" => "sessions#destroy", as: :logout
 
-  # 録音（#13〜）。詳細・アップロードなどは、画面を作る ISSUE で足す
-  resources :recordings, only: %i[index]
+  # 録音（#13〜）。編集・削除などは、画面を作る ISSUE で足す
+  resources :recordings, only: %i[index show]
 
   # 未ログインならログイン画面へ（Authentication#require_login）、ログイン済みなら録音一覧へ移る（#7・#13）
   root "home#index"

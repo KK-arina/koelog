@@ -4,4 +4,9 @@ class RecordingsController < ApplicationController
   def index
     @recordings = current_user.recordings.for_list.load
   end
+
+  # 見つからない録音も、ほかの人の録音も 404（あることを知らせない）
+  def show
+    @recording = current_user.recordings.for_list.find(params[:id])
+  end
 end

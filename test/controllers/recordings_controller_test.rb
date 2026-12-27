@@ -112,6 +112,64 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # --- 詳細（#14） ---
+
+  test "一覧のカードから、詳細ページへ移れる" do
+    log_in_as(users(:mahi))
+    get recordings_path
+
+    assert_card(recordings(:meeting)) do
+      assert_select "h2 a[href=?]", recording_path(recordings(:meeting)), text: "12/8 定例会議"
+    end
+  end
+
+  test "詳細に、タイトル・状態・録音日・長さ・元ファイル名を表示する" do
+    log_in_as(users(:mahi))
+    get recording_path(recordings(:meeting))
+
+    assert_response :success
+    assert_select "h1", text: "12/8 定例会議"
+    assert_select "main span", text: "完了"
+    assert_select "main p", text: "録音日 2026/12/08 ・ 1時間32分 ・ 261208_0012.MP3"
+    assert_select "main a[href=?]", recordings_path, text: /一覧に戻る/
+  end
+
+  test "録音日と長さがなければ、詳細には元ファイル名だけを表示する" do
+    recording = create_recording
+    log_in_as(users(:mahi))
+    get recording_path(recording)
+
+    assert_select "main p", text: "261226_0001.MP3"
+    assert_select "h2", text: "音声を受け取りました"
+  end
+
+  test "失敗した録音の詳細に、理由を表示する" do
+    failed = create_recording(status: :failed, error_code: "invalid_audio")
+    unknown = create_recording(status: :failed)
+    log_in_as(users(:mahi))
+
+    get recording_path(failed)
+    assert_select "section p", text: "ファイルを読み込めませんでした"
+    get recording_path(unknown)
+    assert_select "section p", text: "文字起こしできませんでした"
+  end
+
+  test "ほかの人の録音と、ない録音の詳細は 404" do
+    other = create_recording(user: users(:google_only))
+    log_in_as(users(:mahi))
+
+    get recording_path(other)
+    assert_response :not_found
+    get recording_path(id: 0)
+    assert_response :not_found
+  end
+
+  test "未ログインで詳細を開くと、戻り先を付けてログイン画面へ移る" do
+    get recording_path(recordings(:meeting))
+
+    assert_redirected_to login_path(redirect_to: recording_path(recordings(:meeting)))
+  end
+
   private
 
   # テスト中は前のクエリの結果が使い回されて、数が少なく出ることがあるので、先に消しておく
