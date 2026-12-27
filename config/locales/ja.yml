@@ -28,6 +28,7 @@ ja:
         user: ユーザー
         title: タイトル
         recorded_on: 録音日
+        original_filename: 音声ファイル
       transcription_chunk:
         recording: 録音
         position: 順番
@@ -41,6 +42,10 @@ ja:
               not_allowed: は登録が許可されていません
             password:
               password_too_long: は72バイト以内で入力してください（日本語は1文字3バイト）
+        recording:
+          attributes:
+            original_filename:
+              blank: を選んでください
   recordings:
     # recordings.status を画面のバッジに出すときの文（RecordingsHelper）
     statuses:

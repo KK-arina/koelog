@@ -1,6 +1,11 @@
 require "test_helper"
 
 class RecordingsControllerTest < ActionDispatch::IntegrationTest
+  teardown do
+    FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
+    FileUtils.rm_rf(Rails.configuration.x.tmp_audio_root)
+  end
+
   # 一覧に出す録音を足す（users(:mahi) には、フィクスチャの meeting と processing がある）
   def create_recording(user: users(:mahi), **attrs)
     user.recordings.create!({ title: "追加の録音", original_filename: "261226_0001.MP3", content_type: "audio/mpeg", byte_size: 1_000 }.merge(attrs))
@@ -92,8 +97,7 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", text: "まだ録音がありません"
     assert_select "li[id^=recording_]", count: 0
-    # アップロードの画面は #14 で作るので、まだ押せない表示
-    assert_select "main span[role=link][aria-disabled=true]", text: "最初の録音をアップロード"
+    assert_select "main a[href=?]", new_recording_path, text: "最初の録音をアップロード"
   end
 
   # ログイン中の利用者を探す1回と、録音を探す1回だけ。件数に比例して増えない
@@ -170,7 +174,81 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to login_path(redirect_to: recording_path(recordings(:meeting)))
   end
 
+  # --- アップロード（#14） ---
+
+  test "アップロードの画面に、ファイル・タイトル・録音日の欄がある" do
+    log_in_as(users(:mahi))
+    get new_recording_path
+
+    assert_response :success
+    # 「戻る」で、使い終わったファイル名の残った画面を出さない
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
+    assert_select "form[action='/recordings'][data-controller=upload]" do
+      # name があると、フォームで音声をもう一度送ってしまう
+      assert_select "input[type=file][accept='.mp3,.wav']:not([name])", count: 1
+      assert_select "input[name='recording[title]'][required]"
+      assert_select "input[name='recording[recorded_on]'][type=date]"
+      assert_select "a[href=?]", recordings_path, text: "キャンセル"
+    end
+  end
+
+  test "送り終えた音声で録音を作り、音声を録音のフォルダへ移して、詳細ページへ移る" do
+    log_in_as(users(:mahi))
+    upload = uploaded_file
+    assert_difference -> { users(:mahi).recordings.count }, 1 do
+      post recordings_path, params: { recording: { title: "12/8 定例会議", recorded_on: "2026-12-08" }, upload_token: upload.token }
+    end
+
+    recording = users(:mahi).recordings.for_list.first
+    assert_redirected_to recording_path(recording)
+    assert_equal "アップロードしました", flash[:notice]
+    assert recording.uploaded?
+    assert_equal [ "12/8 定例会議", Date.new(2026, 12, 8), "251208_0012.MP3", "audio/mpeg", file_fixture("short.mp3").size ],
+                 [ recording.title, recording.recorded_on, recording.original_filename, recording.content_type, recording.byte_size ]
+    assert_equal file_fixture("short.mp3").binread, recording.tmp_audio_dir.join("original.mp3").binread
+    assert_nil AudioUpload.find(user: users(:mahi), token: upload.token)
+  end
+
+  test "タイトルのエラーでは、送った音声を残し、送り直さずに済むようにする" do
+    log_in_as(users(:mahi))
+    upload = uploaded_file
+    assert_no_difference -> { Recording.count } do
+      post recordings_path, params: { recording: { title: "" }, upload_token: upload.token }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "p", text: "タイトルを入力してください"
+    assert_select "input[type=hidden][name=upload_token][value=?]", upload.token
+    assert_select "[data-upload-target=chosen]:not([hidden])", text: /251208_0012.MP3/
+
+    post recordings_path, params: { recording: { title: "直したタイトル" }, upload_token: upload.token }
+    assert_redirected_to recording_path(users(:mahi).recordings.for_list.first)
+  end
+
+  test "音声がない・途中まで・ほかの人のものなら、ファイルを選ぶように案内する" do
+    log_in_as(users(:mahi))
+    unfinished = AudioUpload.start(user: users(:mahi), filename: "a.mp3", byte_size: 10)
+    others = uploaded_file(user: users(:google_only))
+
+    [ nil, unfinished.token, others.token ].each do |upload_token|
+      assert_no_difference -> { Recording.count } do
+        post recordings_path, params: { recording: { title: "タイトル" }, upload_token: }
+      end
+      assert_response :unprocessable_content
+      assert_select "#upload_file_error", text: "音声ファイルを選んでください"
+      assert_select "input[name=upload_token][value]", count: 0
+    end
+  end
+
   private
+
+  # short.mp3 を送り終えた状態にする
+  def uploaded_file(user: users(:mahi))
+    path = file_fixture("short.mp3")
+    AudioUpload.start(user:, filename: "251208_0012.MP3", byte_size: path.size).tap do |upload|
+      path.open("rb") { |io| upload.append(io, offset: 0, length: path.size) }
+    end
+  end
 
   # テスト中は前のクエリの結果が使い回されて、数が少なく出ることがあるので、先に消しておく
   def assert_index_queries(count, recordings:)

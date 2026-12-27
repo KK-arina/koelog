@@ -1,0 +1,57 @@
+<% content_for :title, "アップロード | KoeLog" %>
+<%# 送り終えたあとに「戻る」を押したとき、使い終わったファイル名の残った画面を出さず、読み込み直す %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+
+<%# アップロード（#14）。画面は docs/screen_flow.md の 04、モックアップは koelog_ui_pc.html・koelog_ui_sp.html の 04。話者を分けるチェックは #42 で足す %>
+<%# 音声は upload_controller.js が 8MB ずつ /audio_uploads へ送り、終わったらこのフォームを送る。ファイルの欄に name を付けないのは、フォームで音声をもう一度送らないため %>
+<% upload = @upload if @upload&.complete? %>
+<% file_errors = @recording.errors.full_messages_for(:original_filename) %>
+<section class="mx-auto max-w-[480px]">
+  <h1 class="mb-3.5 text-lg font-extrabold text-slate-800 md:text-[19px]">録音をアップロード</h1>
+
+  <% if @recording.errors.any? %>
+    <div class="mb-3.5 rounded-lg border-l-4 border-red-500 bg-red-50 px-3.5 py-2.5 text-sm leading-relaxed text-red-800" role="alert">入力内容を確認してください。</div>
+  <% end %>
+
+  <%= form_with model: @recording, data: {
+        controller: "upload",
+        action: "submit->upload#submit turbo:before-visit@document->upload#confirmLeave beforeunload@window->upload#warnLeave",
+        upload_url_value: audio_uploads_path,
+        upload_max_bytes_value: AudioUpload::MAX_BYTES,
+        upload_chunk_bytes_value: AudioUpload::CHUNK_BYTES,
+        upload_extensions_value: AudioUpload::EXTENSIONS.to_json,
+        upload_messages_value: I18n.t("audio_uploads.errors").to_json
+      } do |form| %>
+    <%= hidden_field_tag :upload_token, upload&.token, id: nil, data: { upload_target: "token" } %>
+
+    <div class="mb-3.5">
+      <label data-upload-target="drop" data-action="dragover->upload#dragOver dragleave->upload#dragLeave drop->upload#drop" class="block cursor-pointer rounded-xl border-2 border-dashed border-teal-300 bg-brand-light px-4 py-5 text-center focus-within:outline-2 focus-within:outline-brand data-[over]:border-brand data-[over]:bg-teal-100">
+        <span class="block text-[13px] font-bold text-slate-800"><span class="hidden md:inline">ここにファイルをドラッグ、または </span><span class="text-brand underline">ファイルを選ぶ</span></span>
+        <span id="upload_file_hint" class="mt-1 block text-xs text-slate-500">MP3 / WAV ・ 600MB まで（MP3 128kbps で約10時間）</span>
+        <input type="file" accept=".mp3,.wav" aria-label="音声ファイル" aria-describedby="upload_file_hint upload_file_error" class="sr-only" data-upload-target="file" data-action="upload#choose">
+      </label>
+      <p id="upload_file_error" role="alert" class="mt-1 text-xs text-red-700 empty:hidden" data-upload-target="error"><%= file_errors.join("、") %></p>
+    </div>
+
+    <%= tag.div class: "mb-3.5 rounded-xl border border-teal-100 bg-white px-3 py-2.5", hidden: upload.nil?, data: { upload_target: "chosen" } do %>
+      <p class="text-[13px] font-bold break-all text-slate-800" data-upload-target="name"><%= upload&.filename %></p>
+      <p class="text-xs text-slate-500" data-upload-target="size"><%= "送信済み" if upload %></p>
+    <% end %>
+
+    <%= render "shared/form_field", form: form, attribute: :title, type: :text_field, required: true, hint: "100文字まで。ファイルを選ぶと、ファイル名が入ります", html: { maxlength: 100, data: { upload_target: "title" } } %>
+    <%= render "shared/form_field", form: form, attribute: :recorded_on, type: :date_field, hint: "任意" %>
+
+    <div class="mb-3.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm" hidden data-upload-target="progress">
+      <p class="mb-1.5 flex justify-between gap-2 text-[13px]"><b data-upload-target="percent">送信中… 0%</b><span class="text-xs text-slate-500" data-upload-target="amount"></span></p>
+      <div class="h-2.5 overflow-hidden rounded bg-slate-200" role="progressbar" aria-label="送信の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-upload-target="bar">
+        <div class="h-full w-0 rounded bg-brand-accent" data-upload-target="fill"></div>
+      </div>
+      <p class="mt-2 text-xs leading-relaxed text-slate-500" data-upload-target="note">このページを閉じないでください。終わると自動で次の画面に移ります。</p>
+    </div>
+
+    <div class="flex gap-2.5">
+      <%= link_to "キャンセル", recordings_path, class: "flex-1 rounded-lg border border-slate-300 bg-white px-3 py-3 text-center text-sm font-bold text-slate-700 hover:bg-slate-50" %>
+      <%= form.button "アップロードして文字起こし", type: "submit", class: "flex-2 cursor-pointer rounded-lg bg-brand px-3 py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500", data: { upload_target: "submit", turbo_submits_with: "作成しています…" } %>
+    </div>
+  <% end %>
+</section>

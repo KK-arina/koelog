@@ -1,11 +1,11 @@
 module ApplicationHelper
   # ヘッダーのメニュー（PC の横並びとスマホのハンバーガーメニューで共通）。ログイン中だけ表示する。
   # path が nil の項目は、まだ画面がないので押せない表示にする。
-  # 画面を作る ISSUE で path を入れる：アップロード #14・設定 #34
+  # 画面を作る ISSUE で path を入れる：設定 #34
   def header_nav_items
     [
       { label: "録音一覧", path: recordings_path },
-      { label: "アップロード", path: nil },
+      { label: "アップロード", path: new_recording_path },
       { label: "設定", path: nil },
       # ログアウトは状態を変える操作なので、リンク（GET）ではなく DELETE のボタンにする（#7）
       { label: "ログアウト", path: logout_path, method: :delete, danger: true }

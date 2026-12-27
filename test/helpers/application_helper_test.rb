@@ -1,16 +1,14 @@
 require "test_helper"
 
 class ApplicationHelperTest < ActionView::TestCase
-  test "メニューは4項目で、録音一覧はリンク、アップロード・設定は、まだ画面がないので押せない表示" do
+  test "メニューは4項目で、録音一覧・アップロードはリンク、設定は、まだ画面がないので押せない表示" do
     assert_equal [ "録音一覧", "アップロード", "設定", "ログアウト" ], header_nav_items.map { |item| item[:label] }
 
-    assert_equal recordings_path, header_nav_items.first[:path]
+    assert_equal [ recordings_path, new_recording_path, nil, logout_path ], header_nav_items.map { |item| item[:path] }
 
-    header_nav_items[1, 2].each do |item|
-      html = header_nav_link(item, base_class: "text-sm")
-      assert_includes html, 'aria-disabled="true"'
-      assert_not_includes html, "<a "
-    end
+    html = header_nav_link(header_nav_items.third, base_class: "text-sm")
+    assert_includes html, 'aria-disabled="true"'
+    assert_not_includes html, "<a "
   end
 
   test "ログアウトはリンクではなく、DELETE /logout のボタンを赤で表示する" do

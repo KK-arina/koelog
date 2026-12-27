@@ -12,7 +12,7 @@ Rails.application.routes.draw do
   delete "logout" => "sessions#destroy", as: :logout
 
   # 録音（#13〜）。編集・削除などは、画面を作る ISSUE で足す
-  resources :recordings, only: %i[index show]
+  resources :recordings, only: %i[index new create show]
 
   # 音声ファイルの受け取り（#14）。8MB ずつ分けて送ってくるので、録音とは別の入口にする
   resources :audio_uploads, only: %i[create update], param: :token
