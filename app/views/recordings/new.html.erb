@@ -49,6 +49,9 @@
       <p class="mt-2 text-xs leading-relaxed text-slate-500" data-upload-target="note">このページを閉じないでください。終わると自動で次の画面に移ります。</p>
     </div>
 
+    <%# 終わるまでの目安（1時間以上かかるときだけ）。文は upload_controller.js で入れる %>
+    <p class="mb-3.5 rounded-lg border-l-4 border-amber-500 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900" role="status" hidden data-upload-target="estimate"></p>
+
     <div class="flex gap-2.5">
       <%= link_to "キャンセル", recordings_path, class: "flex-1 rounded-lg border border-slate-300 bg-white px-3 py-3 text-center text-sm font-bold text-slate-700 hover:bg-slate-50" %>
       <%= form.button "アップロードして文字起こし", type: "submit", class: "flex-2 cursor-pointer rounded-lg bg-brand px-3 py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500", data: { upload_target: "submit", turbo_submits_with: "作成しています…" } %>

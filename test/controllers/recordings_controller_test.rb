@@ -188,6 +188,8 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[type=file][accept='.mp3,.wav']:not([name])", count: 1
       assert_select "input[name='recording[title]'][required]"
       assert_select "input[name='recording[recorded_on]'][type=date]"
+      # 終わるまでの目安は、1時間以上かかるファイルを選んだときだけ JavaScript で出す
+      assert_select "[data-upload-target=estimate][hidden]", count: 1
       assert_select "a[href=?]", recordings_path, text: "キャンセル"
     end
   end
