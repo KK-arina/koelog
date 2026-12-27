@@ -280,15 +280,23 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 ---
 
 ### Issue #14: アップロード機能
-**ストーリーポイント: 3**　**Dependencies: #13**
+**ストーリーポイント: 4**　**Dependencies: #13**
+
+**説明:**<br>
+音声は 8MB ずつ分けて送り、送り終えてから録音を作る。1回で送ると、Puma と Rack が同じ内容を1つずつ一時保存し、ディスクを2倍（600MB の録音で約1.2GB）使うため。分けて送れば、途中で切れても続きから送れる。PR は2つに分ける（① 受け取り・画面・詳細ページ ② 終わるまでの目安）。
 
 **タスク:**
-- [ ] `RecordingsController#new / #create`
+- [ ] `RecordingsController#new / #create`（送り終えた音声から録音を作る。タイトルのエラーでは、音声を送り直さずに済むようにする）
+- [ ] `AudioUploadsController#create / #update` と `AudioUpload`：音声を 8MB ずつ受け取り、`tmp/uploads/` のファイルに足していく。位置がずれたら 409 で受け取り済みの大きさを返す。1時間より前に止まったものは、次のアップロードのときに消す
+- [ ] 送り終えた音声を `tmp/recordings/{id}/original.{ext}` に移動する（DB には保存しない。コピーではなく移動なので、ディスクを二重に使わない）
+- [ ] `config/puma.rb` の `http_content_length_limit` を 10MB にする（大きすぎる送信を、受け取る前に 413 で断る）
 - [ ] `RecordingsController#show`：詳細ページの最小の形（タイトル・状態・録音日・長さ・元ファイル名・一覧に戻る）。送信に成功したらここへ移る。進捗の自動更新は #23・完了の表示は #24 で足す
 - [ ] ヘッダーの「アップロード」をリンクにする（`header_nav_items` の path に `new_recording_path`）。録音一覧（#13）の「＋ アップロード」「最初の録音をアップロード」もリンクにする
 - [ ] 録音一覧（#13）のカードを、詳細ページへのリンクにする
-- [ ] 形式チェック（拡張子と、`Marcel` によるファイルの中身の判定の両方）・サイズ上限 600MB（VP-20 標準の MP3 128kbps で約10時間分）
-- [ ] Stimulus でファイル選択時の事前チェック・送信中の進捗（%）表示・二重送信防止
+- [ ] 形式チェック（拡張子は送る前に、`Marcel` による中身の判定は最初の 8MB が届いたときに行う）・サイズ上限 600MB（VP-20 標準の MP3 128kbps で約10時間分）。`Marcel` は Gemfile に書く（Active Storage を読み込んでいないため）
+- [ ] Stimulus でファイル選択時の事前チェック・送信中の進捗（%）表示・二重送信防止・通信が切れたときの送り直し（Turbo の送信では進捗が取れないので XMLHttpRequest を使う）
+- [ ] `filter_parameters` にタイトルとファイル名を足す（#31 を待つと、それまで本番のログに出るため）
+- [ ] `test/fixtures/files/` に1秒の音声（`short.mp3`・`short.wav`）を置く
 - [ ] タイトル未入力時はファイル名（拡張子なし）を入れる
 - [ ] 終わるまでの目安を表示（1時間以上かかるときだけ。送信は止めない）。録音の長さはブラウザの `audio` 要素で読み、読めなければファイルのサイズから概算する。10分ごとのチャンクの数を n として、待ち時間は「(n - 1) ÷ 24 の商 × 24時間 ＋ 余り ÷ 6 の商 × 1時間」（1時間に6個・1日に24個まで送れるため）
 
@@ -296,15 +304,13 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 ---
 
-### Issue #15: 一時保存と録音の長さの取得
-**ストーリーポイント: 2**　**Dependencies: #14**
+### Issue #15: 録音の長さの取得
+**ストーリーポイント: 1**　**Dependencies: #14**
 
 **タスク:**
-- [ ] アップロードファイルを `tmp/recordings/{id}/original.{ext}` に保存（DB には保存しない）
-- [ ] `ffprobe` で長さを取得し `duration_seconds` を保存（壊れたファイルは `failed` / `invalid_audio`）
-- [ ] 保存後に `TranscribeRecordingJob.perform_later(recording.id)`（トランザクションの外）
+- [ ] `ffprobe` で長さを取得し `duration_seconds` を保存（壊れたファイルは `failed` / `invalid_audio`）。音声の保存は #14、ジョブのエンキューは #19 で行う
 
-**完了条件:** アップロード後に長さが保存され、ジョブがエンキューされること
+**完了条件:** アップロード後に長さが保存され、壊れたファイルは失敗になること
 
 ---
 
@@ -328,7 +334,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 3**　**Dependencies: #16**
 
 **タスク:**
-- [ ] `test/fixtures/files/` に短いテスト音声（数秒の MP3 / WAV）を置く
+- [ ] `test/fixtures/files/` に、足りないテスト音声を足す（1秒の `short.mp3`・`short.wav` は #14 で置いた）
 - [ ] 形式・サイズ・他人の録音へのアクセス（404）・AudioSplitter の分割数（通常 / 話者識別）のテスト
 
 **完了条件:** テストが通ること
@@ -365,6 +371,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 3**　**Dependencies: #18**
 
 **タスク:**
+- [ ] アップロードのあと（長さを保存したあと）に `TranscribeRecordingJob.perform_later(recording.id)` を呼ぶ（トランザクションの外）。詳細ページの「まだ準備中です」（#14）を、処理中の表示に変える
 - [ ] `splitting` に変更 → AudioSplitter → チャンクを作成（DB 操作だけトランザクション）→ `transcribing` に変更
 - [ ] チャンクごとに `TranscribeChunkJob` をエンキュー（トランザクションの外）
 - [ ] 失敗時は `failed` + `error_code`・一時音声を削除
@@ -532,7 +539,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 3**　**Dependencies: #30**
 
 **タスク:**
-- [ ] `filter_parameters` に `/\Atitle\z/`・`/\Atranscript_text\z/`・`/\Aname\z/`・`/\Abody\z/`・`/\Aq\z/`（検索語）などを完全一致で追加
+- [ ] `filter_parameters` に `/\Atranscript_text\z/`・`/\Aname\z/`・`/\Abody\z/`・`/\Aq\z/`（検索語）などを完全一致で追加（タイトルとファイル名は #14 で追加済み）
 - [ ] コード中のログ出力は ID と件数・秒数だけにする（文字起こし結果・API のエラー本文を出さない）
 - [ ] Groq へ送るのは音声チャンクだけで、タイトル等を送らないことを確認
 
