@@ -142,6 +142,53 @@ class RecordingTest < ActiveSupport::TestCase
     FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
   end
 
+  # --- 長さの取得（#15）---
+
+  # bytes を送り終えた状態にする
+  def uploaded(bytes)
+    AudioUpload.start(user: users(:mahi), filename: "a.mp3", byte_size: bytes.bytesize).tap do |upload|
+      upload.append(StringIO.new(bytes), offset: 0, length: bytes.bytesize)
+    end
+  end
+
+  test "音声つきで保存すると、長さも保存する" do
+    recording = users(:mahi).recordings.new(title: "1秒の録音")
+    assert recording.save_with_upload(uploaded(file_fixture("short.mp3").binread))
+
+    recording.reload
+    assert_equal BigDecimal("1.04"), recording.duration_seconds
+    assert recording.uploaded?
+    assert recording.tmp_audio_path.exist?
+  ensure
+    FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
+  end
+
+  test "長さが分からない音声は、録音を失敗にして残し、音声は消す" do
+    recording = users(:mahi).recordings.new(title: "壊れた録音")
+    assert recording.save_with_upload(uploaded(BROKEN_MP3))
+
+    recording.reload
+    assert recording.failed?
+    assert_equal "invalid_audio", recording.error_code
+    assert_nil recording.duration_seconds
+    assert_not recording.tmp_audio_dir.exist?
+    assert_not_nil recording.audio_purged_at
+  ensure
+    FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
+  end
+
+  test "ffprobe が入っていなければ、録音も音声も残さず例外にする" do
+    upload = uploaded(file_fixture("short.mp3").binread)
+    assert_no_difference -> { Recording.count } do
+      with_ffprobe(nil) do
+        assert_raises(RuntimeError) { users(:mahi).recordings.new(title: "調べられない録音").save_with_upload(upload) }
+      end
+    end
+    assert_empty Rails.configuration.x.tmp_audio_root.glob("*")
+  ensure
+    FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
+  end
+
   test "フォルダを消せなかったら例外にし、日時を記録しない" do
     recording = recordings(:meeting)
     put_tmp_audio(recording)

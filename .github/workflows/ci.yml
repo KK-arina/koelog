@@ -85,7 +85,7 @@ jobs:
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
-      # ffmpeg：#17 の音声分割のテストで ffprobe / ffmpeg を使うため
+      # ffmpeg：録音の長さ（#15・ffprobe）と音声の分割（#17・ffmpeg）のテストで使うため
       - name: Install packages
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev ffmpeg
 

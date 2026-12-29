@@ -32,7 +32,8 @@ class Recording < ApplicationRecord
   end
 
   # 送り終えた音声つきで保存する（#14）。upload が nil（選んでいない・途中・期限切れ）なら検証エラーになる。
-  # ファイルの移動は DB の外の操作なので、保存が確定してから行う。移動できなければ録音も残さない
+  # ファイルの移動と長さの取得（#15）は DB の外の操作なので、保存が確定してから行う。
+  # サーバー側の理由でできなければ、録音も残さない。音声が壊れていたときは、失敗の録音として残す
   def save_with_upload(upload)
     if upload&.complete?
       assign_attributes(original_filename: upload.filename, content_type: upload.content_type, byte_size: upload.byte_size)
@@ -41,7 +42,8 @@ class Recording < ApplicationRecord
 
     begin
       upload.move_to(tmp_audio_dir)
-    rescue SystemCallError
+      detect_duration!
+    rescue StandardError
       destroy!
       raise
     end
@@ -56,6 +58,11 @@ class Recording < ApplicationRecord
     Rails.configuration.x.tmp_audio_root.join(id.to_s)
   end
 
+  # 一時音声のファイル（original.mp3 か original.wav）。消えていれば nil
+  def tmp_audio_path
+    tmp_audio_dir.glob("original.*").first
+  end
+
   # 一時音声をフォルダごと消し、サーバーに音声がないと確かめた最初の日時を記録する。
   # フォルダがなくても落ちない（Render の再起動で先に消えていることがある）
   def purge_tmp_audio!
@@ -67,5 +74,16 @@ class Recording < ApplicationRecord
 
     # update_columns：検証で止まらず、updated_at（中断の検出 #30 で使う）も変えない
     update_columns(audio_purged_at: Time.current) if persisted? && audio_purged_at.nil?
+  end
+
+  private
+
+  # 長さを調べて保存する。分からなければ壊れた音声とみなし、失敗にして音声を消す
+  def detect_duration!
+    seconds = AudioProbe.duration(tmp_audio_path)
+    return update!(duration_seconds: seconds) if seconds
+
+    update!(status: :failed, error_code: "invalid_audio")
+    purge_tmp_audio!
   end
 end

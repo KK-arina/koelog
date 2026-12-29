@@ -14,13 +14,14 @@ class RecordingsController < ApplicationController
     @recording = Recording.new
   end
 
-  # 音声は先に AudioUploadsController で受け取ってある。ここでは録音を作り、音声を録音のフォルダへ移す
+  # 音声は先に AudioUploadsController で受け取ってある。ここでは録音を作り、音声を録音のフォルダへ移して長さを調べる（#15）。
+  # 壊れた音声なら失敗の録音になり、詳細ページに理由が出るので、「アップロードしました」は出さない
   def create
     @recording = current_user.recordings.new(params.expect(recording: %i[title recorded_on]))
     @upload = AudioUpload.find(user: current_user, token: params[:upload_token])
 
     if @recording.save_with_upload(@upload)
-      redirect_to @recording, notice: "アップロードしました"
+      redirect_to @recording, notice: ("アップロードしました" unless @recording.failed?)
     else
       render :new, status: :unprocessable_content
     end

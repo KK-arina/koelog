@@ -209,6 +209,25 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
                  [ recording.title, recording.recorded_on, recording.original_filename, recording.content_type, recording.byte_size ]
     assert_equal file_fixture("short.mp3").binread, recording.tmp_audio_dir.join("original.mp3").binread
     assert_nil AudioUpload.find(user: users(:mahi), token: upload.token)
+
+    # 長さは、送った直後の詳細ページにもう出ている（#15）
+    follow_redirect!
+    assert_select "main p", text: "録音日 2026/12/08 ・ 1秒 ・ 251208_0012.MP3"
+  end
+
+  test "壊れた音声なら、「アップロードしました」を出さず、失敗の理由を表示する" do
+    log_in_as(users(:mahi))
+    upload = AudioUpload.start(user: users(:mahi), filename: "broken.mp3", byte_size: BROKEN_MP3.bytesize)
+    upload.append(StringIO.new(BROKEN_MP3), offset: 0, length: BROKEN_MP3.bytesize)
+    # 先に画面を開き、「ログインしました」の知らせを消しておく
+    get new_recording_path
+    post recordings_path, params: { recording: { title: "壊れた録音" }, upload_token: upload.token }
+
+    assert_redirected_to recording_path(users(:mahi).recordings.for_list.first)
+    assert_nil flash[:notice]
+    follow_redirect!
+    assert_select "main span", text: "失敗"
+    assert_select "section p", text: "ファイルを読み込めませんでした"
   end
 
   test "タイトルのエラーでは、送った音声を残し、送り直さずに済むようにする" do
