@@ -142,7 +142,7 @@ flowchart TD
     LOGIN <-->|リンク| SIGNUP
     SIGNUP -->|作成成功| INDEX
 
-    INDEX -->|+ アップロード| NEW
+    INDEX -->|＋ アップロード| NEW
     INDEX -->|録音カード| SHOW_P
     INDEX -->|録音カード| SHOW_C
     INDEX -->|録音カード| SHOW_F
