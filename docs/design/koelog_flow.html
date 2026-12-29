@@ -161,6 +161,7 @@
     <tr><td>終わるまでの目安</td><td>—</td><td>録音の長さから計算し、1時間以上かかるときだけ「終わるまで約27時間かかります」のように表示（送信はできる）</td></tr>
     <tr><td>話者を分ける（Gemini を使う）</td><td>—</td><td>初期値はオフ。チェックすると「送った音声が Google のサービス改善に使われます。社外秘の会議ではオフに」を表示</td></tr>
     <tr><td>アップロードして文字起こし</td><td>05-A 詳細（処理中）</td><td>送信中はボタンを無効化し進捗（%）を表示</td></tr>
+    <tr><td>音声が壊れていた</td><td>05-C 詳細（失敗）</td><td>送った直後に分かる（長さを調べられないとき）。「アップロードしました」は出さない</td></tr>
     <tr><td>キャンセル</td><td>03 録音一覧</td><td></td></tr>
     <tr><td>検証エラー</td><td>04（エラー表示）</td><td>形式・サイズ・タイトル</td></tr>
   </table></div>
@@ -305,7 +306,7 @@
 Groq が 429 を返した → もう片方のモデルに送る → どちらも 429 なら、短いほうの retry-after だけ待って再実行</div>
 
   <h2>フロー6：失敗・中断</h2>
-  <div class="flow-diagram">ファイルが壊れている / 形式が違う → failed（invalid_audio）
+  <div class="flow-diagram">ファイルが壊れている（送った直後）→ failed（invalid_audio）
 ffmpeg の変換に失敗              → failed（ffmpeg_failed）
 API の失敗が規定回数を超えた      → failed（api_error）
 Render の再起動などで止まった     → 一覧・詳細を開いたとき、最終更新から30分以上なら failed（interrupted）
@@ -406,6 +407,7 @@ flowchart TD
     INDEX -->|削除（PC）| M1
     INDEX -->|メニュー| SETTINGS
     NEW -->|送信成功| SHOW_P
+    NEW -->|音声が壊れていた| SHOW_F
     NEW -->|キャンセル| INDEX
     SHOW_P -->|全チャンク完了（自動）| SHOW_C
     SHOW_P -->|失敗（自動）| SHOW_F
