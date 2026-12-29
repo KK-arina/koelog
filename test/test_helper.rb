@@ -32,6 +32,22 @@ module ActiveSupport
       ENV["ALLOWED_EMAILS"] = original
     end
 
+    # MP3 と判定されるが、長さは分からないファイル（ID3 タグのあとが全部 0）
+    BROKEN_MP3 = ("ID3\x03" + "\0" * 5_000).b.freeze
+
+    # ffprobe をブロックの中だけ偽物に差し替える（#15）。script が nil なら、ffprobe が入っていない状態にする
+    def with_ffprobe(script)
+      original = ENV.fetch("PATH")
+      Dir.mktmpdir do |dir|
+        File.symlink("/usr/bin/timeout", File.join(dir, "timeout"))
+        File.write(File.join(dir, "ffprobe"), "#!/bin/sh\n#{script}\n", perm: 0o755) if script
+        ENV.update("PATH" => dir)
+        yield
+      ensure
+        ENV.update("PATH" => original)
+      end
+    end
+
     # CSRF の確認をブロックの中だけ入れ、終わったら元に戻す。
     # テスト環境は CSRF の確認が切ってあり、画面を開いてもセッションが作られない（セッション ID が空のまま）。
     # 「ログイン・アカウント作成のあとにセッションを作り直す」テストを、本番と同じ流れで確かめるために使う
