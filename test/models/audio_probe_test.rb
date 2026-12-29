@@ -19,7 +19,8 @@ class AudioProbeTest < ActiveSupport::TestCase
   end
 
   test "MP3 と WAV の長さを、秒（小数第2位まで）で返す" do
-    assert_equal 1.04, AudioProbe.duration(file_fixture("short.mp3"))
+    # MP3 は、ffprobe の版によって 1.04 か 1.0 になる（開発は 1.04、CI は 1.0）
+    assert_in_delta 1.0, AudioProbe.duration(file_fixture("short.mp3")), 0.05
     assert_equal 1.0, AudioProbe.duration(file_fixture("short.wav"))
   end
 

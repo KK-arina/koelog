@@ -156,7 +156,7 @@ class RecordingTest < ActiveSupport::TestCase
     assert recording.save_with_upload(uploaded(file_fixture("short.mp3").binread))
 
     recording.reload
-    assert_equal BigDecimal("1.04"), recording.duration_seconds
+    assert_in_delta 1.0, recording.duration_seconds, 0.05
     assert recording.uploaded?
     assert recording.tmp_audio_path.exist?
   ensure
