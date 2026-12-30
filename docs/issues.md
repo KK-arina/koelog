@@ -298,7 +298,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] `filter_parameters` にタイトルとファイル名を足す（#31 を待つと、それまで本番のログに出るため）
 - [ ] `test/fixtures/files/` に1秒の音声（`short.mp3`・`short.wav`）を置く
 - [ ] タイトル未入力時はファイル名（拡張子なし）を入れる
-- [ ] 終わるまでの目安を表示（1時間以上かかるときだけ。送信は止めない）。録音の長さはブラウザの `audio` 要素で読み、読めなければファイルのサイズから概算する。10分ごとのチャンクの数を n として、待ち時間は「(n - 1) ÷ 24 の商 × 24時間 ＋ 余り ÷ 6 の商 × 1時間」（1時間に6個・1日に24個まで送れるため）
+- [ ] 終わるまでの目安を表示（1時間以上かかるときだけ。送信は止めない）。録音の長さはブラウザの `audio` 要素で読み、読めなければファイルのサイズから概算する。10分ごとのチャンクの数を n として（最後の残りが1秒未満なら数えない。#16 の AudioSplitter とそろえる）、待ち時間は「(n - 1) ÷ 24 の商 × 24時間 ＋ 余り ÷ 6 の商 × 1時間」（1時間に6個・1日に24個まで送れるため）
 
 **完了条件:** MP3 / WAV はアップロードでき、詳細ページに移ること。それ以外の形式・600MB 超は日本語のエラーになること
 
@@ -323,13 +323,19 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 4**　**Dependencies: #15**
 
 **タスク:**
-- [ ] `AudioSplitter` サービス：録音の長さから、チャンク（`start_seconds` / `duration_seconds`）を DB に作る。長さは通常モード 600秒・話者識別モード 1,800秒（#40 で使う）。この時点ではファイルを作らない
-- [ ] `AudioSplitter.extract(recording, chunk)`：チャンクのジョブが送る直前に、元ファイルから `-ss` / `-t` でその長さだけ切り出す。送ったらすぐ削除する（サーバーの一時フォルダに置くのは「元ファイル＋1チャンク」だけにするため）
+- [ ] `AudioSplitter.create_chunks!(recording)`（`app/models/audio_splitter.rb`）：録音の長さから、チャンク（`start_seconds` / `duration_seconds`）を DB に作る。長さは通常モード 600秒・話者識別モード 1,800秒（#40 で使う）。この時点ではファイルを作らない
+  - 最後の残りが1秒未満なら、前のチャンクに足す（25分の録音でも、ffprobe では 1500.03秒と出るため）
+  - 録音の行をロックし、チャンクがもうあれば何も作らずにそれを返す（ジョブがやり直されても、二重に作らないため）
+- [ ] `AudioSplitter.extract(chunk) { |path| … }`：チャンクのジョブが送る直前に、元ファイルから `-ss` / `-t` でその長さだけ切り出す。ブロックが終わったら、例外のときも必ず削除する（サーバーの一時フォルダに置くのは「元ファイル＋1チャンク」だけにするため）
   - 通常モードの MP3：再エンコードせずに切り出す（`-c copy`）。128kbps でも10分で約9.6MB のため 25MB に収まり、CPU をほとんど使わない（Render 無料プランは CPU が少ないため）
   - 通常モードの WAV（リニアPCM）：16kHz・モノラル・32kbps の MP3 に変換しながら切り出す
   - 話者識別モード：形式にかかわらず 16kHz・モノラル・32kbps の MP3 に変換する（30分で約7.2MB）
-- [ ] コマンドは配列で渡す（`Open3.capture3(*args)`、シェル経由にしない）・タイムアウトを設定
-- [ ] VP-20 の4形式（MP3 128 / 32 / 8kbps・PCM）の短いサンプルで確認
+- [ ] コマンドは配列で渡す（`Open3.capture3(*args)`、シェル経由にしない）・`timeout` コマンドで300秒で打ち切る（本番は CPU が 0.1 のため長めにする）
+- [ ] 録音の終わりより後ろを切り出しても、ffmpeg は終了コード 0 で読めないファイルを作る。終了コードだけでなく、`AudioProbe` で長さが取れるかも見る
+- [ ] 失敗は2種類の例外に分ける：元の音声がない `SourceMissing` と、切り出せない `ExtractFailed`（録音を失敗にするのは #20）
+- [ ] 録音に付いた曲名などの情報は、切り出したファイルに入れない（Groq に送るのは音声だけにするため）
+- [ ] 待ち時間の目安（#14 の `upload_controller.js`）のチャンクの数え方をそろえる
+- [ ] VP-20 の4形式（MP3 128 / 32 / 8kbps・PCM）と同じ設定の音声を、テストの中で作って確認する（大きい音声をコミットしないため）
 
 **完了条件:** 25分の録音が通常モードで3チャンク（10分・10分・5分）になり、切り出した各ファイルが 25MB 未満で、送信後に残っていないこと
 
@@ -339,8 +345,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 3**　**Dependencies: #16**
 
 **タスク:**
-- [ ] `test/fixtures/files/` に、足りないテスト音声を足す（1秒の `short.mp3`・`short.wav` は #14 で置いた）
-- [ ] 形式・サイズ・他人の録音へのアクセス（404）・AudioSplitter の分割数（通常 / 話者識別）のテスト
+- [ ] 形式・サイズ・他人の録音へのアクセス（404）は #14、壊れた音声は #15、分割数と切り出しは #16 でテストした。重ねて書かず、抜けがないかを見直す
+- [ ] アップロード → 録音の作成 → チャンクの作成 → 切り出しを、MP3 と WAV で続けて通すテスト
+- [ ] VP-20 の実際の録音を手元で分割し、切り出した音声を聞いて、開始位置と境目を確かめる（録音はコミットしない）
 
 **完了条件:** テストが通ること
 
@@ -365,6 +372,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] モデル名は定数に直接書かず、`DEFAULT_GROQ_MODELS = "whisper-large-v3,whisper-large-v3-turbo"` と `GROQ_MODELS = ENV.fetch("GROQ_MODELS", DEFAULT_GROQ_MODELS).split(",")` にする。先に書いたモデルから使う（モデルが廃止・自動転送されても Render の環境変数だけで切り替えられる。HabitFlow technical-notes 237）
 - [ ] 送るモデルは引数で受け取る。実際に使ったモデル名をレスポンスから取り（なければ送ったモデル名）、`asr_model` に保存する
 - [ ] 2つのモデルの無料枠が別々に数えられるかを、実際に送って Limits 画面と 429 で確かめる。共有だったら `GROQ_MODELS` を `whisper-large-v3` だけにし、README の時間と #14・#22 の計算を半分の量に直す
+- [ ] 1つのモデルに、10分のチャンクを1時間に3個送れるかを確かめる。切り出した音声は 600.03秒ほどあり、3個で上限の1,800秒をわずかに超えるため。送れなければ、1つ分の長さか、#14・#22 の計算を見直す
 - [ ] 実装前に Groq の Rate Limits ページで上限と最大ファイルサイズを確認し、README の表を更新
 - [ ] WebMock を導入し、`WebMock.disable_net_connect!(allow_localhost: true)` でテスト中に本物の API を呼ばないようにする（無料枠を減らさない・API キーなしでも CI が通る）
 
@@ -377,7 +385,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 
 **タスク:**
 - [ ] アップロードのあと（長さを保存したあと）に `TranscribeRecordingJob.perform_later(recording.id)` を呼ぶ（トランザクションの外）。長さが分からず `failed` になった録音（#15）では呼ばない。詳細ページの「まだ準備中です」（#14）を、処理中の表示に変える
-- [ ] `splitting` に変更 → AudioSplitter → チャンクを作成（DB 操作だけトランザクション）→ `transcribing` に変更
+- [ ] `splitting` に変更 → `AudioSplitter.create_chunks!` でチャンクを作成（中でトランザクションを使う）→ `transcribing` に変更
 - [ ] チャンクごとに `TranscribeChunkJob` をエンキュー（トランザクションの外）
 - [ ] 失敗時は `failed` + `error_code`・一時音声を削除
 - [ ] 動作確認用の `PingJob` とそのテスト（#10）を削除する
@@ -390,7 +398,8 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 4**　**Dependencies: #19**
 
 **タスク:**
-- [ ] API を呼び、`text` / `segments`（録音全体の秒数に変換）/ `asr_model` / `engine` / `transcribed_at` を保存
+- [ ] `AudioSplitter.extract` で切り出した音声を API に送り、`text` / `segments`（録音全体の秒数に変換）/ `asr_model` / `engine` / `transcribed_at` を保存
+- [ ] 切り出しの失敗は録音全体を `failed` にし、一時音声を消す。`SourceMissing` は `interrupted`、`ExtractFailed` は `ffmpeg_failed`
 - [ ] `completed_chunks_count` を `update_all("completed_chunks_count = completed_chunks_count + 1")` で加算
 - [ ] 429 はもう片方のモデルに送る。どちらも 429 なら、短いほうの `retry-after` 秒後に再実行（`resume_at` を保存）・5xx は回数制限つきでリトライ・4xx は失敗
 - [ ] 同時に API を叩きすぎないよう、ジョブの同時実行数を1に制限（GoodJob の concurrency 制御）
@@ -662,7 +671,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 4**　**Dependencies: #38**
 
 **タスク:**
-- [ ] 実装前に、Gemini の音声文字起こしと話者識別の公式ドキュメントで、モデル名・1回の長さの上限・送れるファイルの大きさ・無料枠の上限を確認し、README を更新
+- [ ] 実装前に、Gemini の音声文字起こしと話者識別の公式ドキュメントで、モデル名・1回の長さの上限・送れるファイルの大きさ・無料枠の上限を確認し、README を更新。最後のチャンクは30分を1秒近く超えることがあるので、送れるかも確かめる
 - [ ] `GeminiTranscriptionClient`：話者識別ありで文字起こしし、`{ text:, segments: [{ start:, end:, speaker:, text: }], model: }` を返す
 - [ ] モデル名は `DEFAULT_GEMINI_MODEL` と `GEMINI_MODEL = ENV.fetch("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)`。`temperature` などは既定値のまま使う（HabitFlow technical-notes 237）
 - [ ] API キーは `ENV.fetch("GEMINI_API_KEY")`
@@ -691,6 +700,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] 429 は `retry-after` に従って待つ
 - [ ] 1日の無料枠を使い切った（`QuotaExhausted`）ときは、残りのチャンクを `engine: :groq` に切り替えて続ける（その部分は話者なし。音声は手元にあるのでやり直しは不要）
+- [ ] 切り替えるときは、30分のチャンクを10分ごとに分け直す。30分をわずかに超えるチャンクは、Groq の1時間の上限（1,800秒）に収まらず、ずっと送れないため
 - [ ] 詳細ページに「話者識別の無料枠を使い切ったため、00:30:00 以降は話者なしで文字起こししました」を表示
 
 **完了条件:** Gemini が使えなくなっても、録音が失敗せずに最後まで文字起こしされること

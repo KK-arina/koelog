@@ -35,12 +35,15 @@ module ActiveSupport
     # MP3 と判定されるが、長さは分からないファイル（ID3 タグのあとが全部 0）
     BROKEN_MP3 = ("ID3\x03" + "\0" * 5_000).b.freeze
 
-    # ffprobe をブロックの中だけ偽物に差し替える（#15）。script が nil なら、ffprobe が入っていない状態にする
-    def with_ffprobe(script)
+    # ffprobe・ffmpeg をブロックの中だけ偽物に差し替える（#15・#16）。script が nil なら、入っていない状態にする
+    def with_ffprobe(script, &) = with_fake_command("ffprobe", script, &)
+    def with_ffmpeg(script, &) = with_fake_command("ffmpeg", script, &)
+
+    def with_fake_command(name, script)
       original = ENV.fetch("PATH")
       Dir.mktmpdir do |dir|
         File.symlink("/usr/bin/timeout", File.join(dir, "timeout"))
-        File.write(File.join(dir, "ffprobe"), "#!/bin/sh\n#{script}\n", perm: 0o755) if script
+        File.write(File.join(dir, name), "#!/bin/sh\n#{script}\n", perm: 0o755) if script
         ENV.update("PATH" => dir)
         yield
       ensure

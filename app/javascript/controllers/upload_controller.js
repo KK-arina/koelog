@@ -7,6 +7,8 @@ const TIMEOUT = 10 * 60 * 1000
 
 // 終わるまでの目安。Groq の無料枠では、10分ごとの音声を1時間に6個・1日に24個まで送れる（README の「無料枠の制約と対策」）
 const CHUNK_SECONDS = 600
+// 最後の残りがこれより短ければ、前のチャンクに足す（app/models/audio_splitter.rb の MIN_LAST_SECONDS とそろえる）
+const MIN_LAST_SECONDS = 1
 const CHUNKS_PER_HOUR = 6
 const CHUNKS_PER_DAY = 24
 // 長さを読めないときに、サイズから概算するための1秒あたりのバイト数（VP-20 の MP3 128kbps と、WAV 22.05kHz・16bit・ステレオ）
@@ -16,7 +18,8 @@ const DURATION_TIMEOUT = 10 * 1000
 
 // 無料枠が空くのを待つ時間（時間単位）。1時間分の6個は待たずに送れるので、そこまでは 0
 function waitHours(seconds) {
-  const waiting = Math.max(Math.ceil(seconds / CHUNK_SECONDS), 1) - 1
+  // 2個目からのチャンクの数
+  const waiting = Math.max(Math.floor((seconds - MIN_LAST_SECONDS) / CHUNK_SECONDS), 0)
   return Math.floor(waiting / CHUNKS_PER_DAY) * 24 + Math.floor((waiting % CHUNKS_PER_DAY) / CHUNKS_PER_HOUR)
 }
 
