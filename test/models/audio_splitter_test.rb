@@ -39,10 +39,10 @@ class AudioSplitterTest < ActiveSupport::TestCase
     output.strip.split(",").map(&:to_i)
   end
 
-  # いちばん大きい音（0〜32768）
-  def peak(path)
-    output, = Open3.capture2("ffmpeg", "-nostdin", "-v", "error", "-i", path.to_s, "-f", "s16le", "-", binmode: true)
-    output.unpack("s<*").map(&:abs).max
+  # 音声と画像の数
+  def stream_count(path)
+    output, = Open3.capture2("ffprobe", "-v", "error", "-show_entries", "stream=index", "-of", "csv=p=0", path.to_s)
+    output.lines.size
   end
 
   def files
@@ -84,6 +84,11 @@ class AudioSplitterTest < ActiveSupport::TestCase
     assert_no_difference("TranscriptionChunk.count") do
       assert_equal first, AudioSplitter.create_chunks!(@recording)
     end
+  end
+
+  # 同時に2回呼ばれても二重に作らないよう、録音の行をロックしてから、チャンクがあるかを見る
+  test "録音の行をロックしてから作る" do
+    assert_queries_match(/"recordings".*FOR UPDATE/, count: 1) { AudioSplitter.create_chunks!(@recording) }
   end
 
   test "長さが分からない録音は、チャンクを作らず例外にする" do
@@ -151,6 +156,17 @@ class AudioSplitterTest < ActiveSupport::TestCase
     source = make_audio("original.mp3", "-metadata", "title=himitsu", "-id3v2_version", "4")
     assert_includes source.binread, "himitsu"
     AudioSplitter.extract(build_chunk) { |path| assert_not_includes path.binread, "himitsu" }
+  end
+
+  test "録音に付いた画像は、切り出したファイルに入れない" do
+    make_audio("original.mp3", "-f", "lavfi", "-i", "color=s=32x32:r=1:d=1", "-map", "0", "-map", "1", "-c:v", "png")
+    assert_equal 2, stream_count(@recording.tmp_audio_path)
+    AudioSplitter.extract(build_chunk) { |path| assert_equal 1, stream_count(path) }
+  end
+
+  test "名前と中身の形式が違う音声は、切り出さない" do
+    make_audio("original.wav", "-f", "mp3")
+    assert_raises(AudioSplitter::ExtractFailed) { AudioSplitter.extract(build_chunk) { flunk } }
   end
 
   test "ブロックの中で例外が起きても、切り出したファイルだけを消す" do

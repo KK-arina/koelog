@@ -108,6 +108,22 @@ class AudioUploadTest < ActiveSupport::TestCase
     assert_equal 5_000, upload.received_bytes
   end
 
+  test "ほかの処理が書いている間は、終わるまで待ってから足す" do
+    data = file_fixture("short.mp3").binread
+    upload = start(byte_size: data.bytesize)
+    path = Rails.configuration.x.tmp_upload_root.glob("*/#{upload.token}/audio").first
+
+    thread = nil
+    path.open("ab") do |file|
+      file.flock(File::LOCK_EX)
+      thread = Thread.new { upload.append(StringIO.new(data), offset: 0, length: data.bytesize) }
+      assert_nil thread.join(0.3)
+      assert_equal 0, upload.received_bytes
+    end
+    assert thread.join(5)
+    assert upload.complete?
+  end
+
   test "最初に伝えたサイズより多くは受け取らない" do
     upload = start(byte_size: 10)
 

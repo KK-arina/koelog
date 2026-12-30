@@ -51,6 +51,12 @@ module ActiveSupport
       end
     end
 
+    # いちばん大きい音（0〜32768）
+    def peak(path)
+      output, = Open3.capture2("ffmpeg", "-nostdin", "-v", "quiet", "-i", path.to_s, "-f", "s16le", "-", binmode: true)
+      output.unpack("s<*").map(&:abs).max
+    end
+
     # CSRF の確認をブロックの中だけ入れ、終わったら元に戻す。
     # テスト環境は CSRF の確認が切ってあり、画面を開いてもセッションが作られない（セッション ID が空のまま）。
     # 「ログイン・アカウント作成のあとにセッションを作り直す」テストを、本番と同じ流れで確かめるために使う
