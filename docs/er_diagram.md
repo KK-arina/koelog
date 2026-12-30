@@ -270,7 +270,7 @@ INDEX index_recordings_on_transcript_text_trgm USING gin (transcript_text gin_tr
 | recording_id | bigint | NOT NULL | - | 外部キー（ON DELETE CASCADE） |
 | position | integer | NOT NULL | - | 何番目のチャンクか（0始まり） |
 | start_seconds | decimal(10,2) | NOT NULL | - | 録音全体の中での開始位置（秒） |
-| duration_seconds | decimal(10,2) | NOT NULL | - | チャンクの長さ（秒）。通常モード最大600秒・話者識別モード最大1,800秒。Groq の利用量の計算にも使う |
+| duration_seconds | decimal(10,2) | NOT NULL | - | チャンクの長さ（秒）。通常モード600秒・話者識別モード1,800秒ごと。最後の残りが1秒未満なら前のチャンクに足すので、最大でそれより1秒弱長くなる。Groq の利用量の計算にも使う |
 | engine | integer | NOT NULL | 0 | enum：groq(0) / gemini(1)。どちらの API で文字起こししたか |
 | status | integer | NOT NULL | 0 | enum：pending(0) / processing(1) / completed(2) / failed(3) |
 | attempts | integer | NOT NULL | 0 | API 呼び出しの試行回数 |

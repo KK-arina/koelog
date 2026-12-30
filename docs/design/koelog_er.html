@@ -215,7 +215,7 @@
         <div class="field"><span class="field-name">recording_id<span class="fk">FK</span><span class="nn">NOT NULL</span></span><span class="field-type">bigint</span><span class="field-desc">recordings.id（ON DELETE CASCADE）。単独インデックスは作らない（<code>index: false</code>）</span></div>
         <div class="field"><span class="field-name">position<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">何番目のチャンクか（0始まり）</span></div>
         <div class="field"><span class="field-name">start_seconds<span class="nn">NOT NULL</span></span><span class="field-type">decimal(10,2)</span><span class="field-desc">録音全体の中での開始位置（秒）</span></div>
-        <div class="field"><span class="field-name">duration_seconds<span class="nn">NOT NULL</span></span><span class="field-type">decimal(10,2)</span><span class="field-desc">チャンクの長さ（通常モード最大600秒・話者識別モード最大1,800秒）。Groq の利用量の計算にも使う</span></div>
+        <div class="field"><span class="field-name">duration_seconds<span class="nn">NOT NULL</span></span><span class="field-type">decimal(10,2)</span><span class="field-desc">チャンクの長さ（通常モード600秒・話者識別モード1,800秒ごと。最後の残りが1秒未満なら前のチャンクに足すので、最大でそれより1秒弱長くなる）。Groq の利用量の計算にも使う</span></div>
         <div class="field"><span class="field-name">engine<span class="nn">NOT NULL</span><span class="tag-new">話者識別</span></span><span class="field-type">integer</span><span class="field-desc">enum：groq(0) / gemini(1)。デフォルト 0。Gemini の無料枠が切れたら残りを groq に切り替える</span></div>
         <div class="group-note">— 処理の状態 —</div>
         <div class="field"><span class="field-name">status<span class="nn">NOT NULL</span></span><span class="field-type">integer</span><span class="field-desc">enum（下の「status の値」参照）。デフォルト 0</span></div>
