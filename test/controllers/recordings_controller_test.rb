@@ -176,6 +176,16 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
 
   # --- アップロード（#14） ---
 
+  test "未ログインでは、アップロードの画面を開けず、録音も作れない" do
+    get new_recording_path
+    assert_redirected_to login_path(redirect_to: new_recording_path)
+
+    assert_no_difference -> { Recording.count } do
+      post recordings_path, params: { recording: { title: "タイトル" }, upload_token: uploaded_file.token }
+    end
+    assert_redirected_to login_path
+  end
+
   test "アップロードの画面に、ファイル・タイトル・録音日の欄がある" do
     log_in_as(users(:mahi))
     get new_recording_path
