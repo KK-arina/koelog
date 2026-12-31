@@ -30,6 +30,10 @@ gem "good_job", "~> 4.24", ">= 4.24.3"
 # Active Storage を読み込んでいないので、ここに書かないとアプリから使えない
 gem "marcel", "~> 1.2", ">= 1.2.1"
 
+# 文字起こしの API（Groq）に音声を送る（#18）。faraday-multipart は、ファイルを送る形式（multipart）に使う
+gem "faraday", "~> 2.17"
+gem "faraday-multipart", "~> 1.2"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
@@ -65,4 +69,7 @@ end
 group :test do
   # テストのカバレッジを測る（#9）。1.3.2 で、Rails 8.1.4 の並列テストで HTML を作れない不具合が直った
   gem "simplecov", "~> 1.3", ">= 1.3.2", require: false
+
+  # テスト中に本物の API を呼ばないようにする（#18）。test/test_helper.rb で読み込む
+  gem "webmock", "~> 6.0", require: false
 end

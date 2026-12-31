@@ -8,6 +8,10 @@ end
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require "webmock/minitest"
+
+# 本物の API を呼ぶと例外にする（#18）。無料枠を減らさず、API キーのない CI でも通るようにするため
+WebMock.disable_net_connect!(allow_localhost: true)
 
 module ActiveSupport
   class TestCase

@@ -367,12 +367,13 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] `GroqTranscriptionClient`（faraday + multipart・`language: "ja"`・`response_format: "verbose_json"`）
 - [ ] 戻り値は `{ text:, segments:, model: }` の Hash
-- [ ] エラーを種類ごとの例外に分ける（429 は `retry-after` を持つ `RateLimited`・5xx / タイムアウトは `Retryable`・4xx は `Fatal`）
-- [ ] API キーは `ENV.fetch("GROQ_API_KEY")`
-- [ ] モデル名は定数に直接書かず、`DEFAULT_GROQ_MODELS = "whisper-large-v3,whisper-large-v3-turbo"` と `GROQ_MODELS = ENV.fetch("GROQ_MODELS", DEFAULT_GROQ_MODELS).split(",")` にする。先に書いたモデルから使う（モデルが廃止・自動転送されても Render の環境変数だけで切り替えられる。HabitFlow technical-notes 237）
-- [ ] 送るモデルは引数で受け取る。実際に使ったモデル名をレスポンスから取り（なければ送ったモデル名）、`asr_model` に保存する
-- [ ] 2つのモデルの無料枠が別々に数えられるかを、実際に送って Limits 画面と 429 で確かめる。共有だったら `GROQ_MODELS` を `whisper-large-v3` だけにし、README の時間と #14・#22 の計算を半分の量に直す
-- [ ] 1つのモデルに、10分のチャンクを1時間に3個送れるかを確かめる。切り出した音声は 600.03秒ほどあり、3個で上限の1,800秒をわずかに超えるため。送れなければ、1つ分の長さか、#14・#22 の計算を見直す
+- [ ] エラーを種類ごとの例外に分ける（429 は待つ秒数を持つ `RateLimited`。`retry-after` がなければ60秒・5xx / 422 / 498 / 時間切れ / 切断は `Retryable`・そのほかの 4xx は `Fatal`）。422 と 498 は、もう一度送れば通ることがあるため
+- [ ] つなぐまで10秒・返事は120秒で打ち切る。ログと例外には、モデル名・状態コード・秒数だけを残す（API のエラー本文は出さない）
+- [ ] API キーは、送るときに `ENV.fetch("GROQ_API_KEY")` で読む（キーがなくても、起動と CI が通るように）。Groq のコンソールで Global ZDR を有効にする
+- [ ] 使うモデルは `GroqTranscriptionClient.models` で返す。環境変数 `GROQ_MODELS`（カンマ区切り）で変えられ、空なら `whisper-large-v3` と `whisper-large-v3-turbo` を使う。先に書いたモデルから使う（モデルが廃止・自動転送されても Render の環境変数だけで切り替えられる。HabitFlow technical-notes 237）
+- [ ] 送るモデルは引数で受け取り、使ったモデル名を `model` で返す（`asr_model` への保存は #20）。Groq の返事にはモデル名が入っていなかったので（2026-12-31 に確認）、送ったモデル名を使う
+- [ ] 2つのモデルの無料枠が別々に数えられるかを、実際に送って確かめる。結果（2026-12-31）：v3 に10分の音声を続けて4個送り、2,400秒でも 429 は出なかった。そのあとの turbo も通り、別々かは分からなかった。別々とみなして進め、429 が実際に出たときに見直す（#20）
+- [ ] 1つのモデルに、10分のチャンクを1時間に3個送れるかを確かめる。切り出した音声は 600.03秒ほどあり、3個で上限の1,800秒をわずかに超えるため。結果（2026-12-31）：送れたので、1つ分の長さと #14・#22 の計算は変えない
 - [ ] 実装前に Groq の Rate Limits ページで上限と最大ファイルサイズを確認し、README の表を更新
 - [ ] WebMock を導入し、`WebMock.disable_net_connect!(allow_localhost: true)` でテスト中に本物の API を呼ばないようにする（無料枠を減らさない・API キーなしでも CI が通る）
 
@@ -401,7 +402,9 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] `AudioSplitter.extract` で切り出した音声を API に送り、`text` / `segments`（録音全体の秒数に変換）/ `asr_model` / `engine` / `transcribed_at` を保存
 - [ ] 切り出しの失敗は録音全体を `failed` にし、一時音声を消す。`SourceMissing` は `interrupted`、`ExtractFailed` は `ffmpeg_failed`
 - [ ] `completed_chunks_count` を `update_all("completed_chunks_count = completed_chunks_count + 1")` で加算
-- [ ] 429 はもう片方のモデルに送る。どちらも 429 なら、短いほうの `retry-after` 秒後に再実行（`resume_at` を保存）・5xx は回数制限つきでリトライ・4xx は失敗
+- [ ] 429 はもう片方のモデルに送る。どちらも 429 なら、短いほうの `retry-after` 秒後に再実行（`resume_at` を保存）・`Retryable`（5xx・422・498・時間切れ・切断）は回数制限つきでリトライ・`Fatal`（そのほかの 4xx）は失敗
+- [ ] Render の環境変数に、本番用の `GROQ_API_KEY` を入れる（開発とは別のキーにする）
+- [ ] 429 が出たら、モデル名と待つ秒数をログに残す。#18 では本物の 429 を見られなかったので、はじめて出たときに、`retry-after` が付いているかと、もう片方のモデルに送れるかを確かめる。2つの枠が共有だったら、`GROQ_MODELS` を `whisper-large-v3` だけにし、README の時間と #14・#22 の計算を半分の量に直す
 - [ ] 同時に API を叩きすぎないよう、ジョブの同時実行数を1に制限（GoodJob の concurrency 制御）
 - [ ] 呼び出すクライアントは `chunk.engine` で選ぶ形にしておく（#40 で Gemini を足す）
 
@@ -428,7 +431,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] 直近1時間・24時間の Groq の利用秒数を一覧に表示（2つのモデルの合計。上限は60分・4時間）
 - [ ] `TranscriptionChunk.groq_usage_seconds_since` にモデルの指定を足し、モデルごとに数える（#12 では全モデルの合計）
-- [ ] Groq のチャンクを送る前に、`GROQ_MODELS` の順に上限（定数で管理。1モデルにつき1時間1,800秒・24時間7,200秒）を超えないモデルを探して送る。どちらも超える場合は、先に空くほうの時刻まで `wait_until` で後回し（`resume_at` を保存）
+- [ ] Groq のチャンクを送る前に、`GroqTranscriptionClient.models` の順に上限（定数で管理。1モデルにつき1時間1,800秒・24時間7,200秒。ちょうどまでは送る）を超えないモデルを探して送る。#18 では超えても送れたが、それには頼らない。どちらも超える場合は、先に空くほうの時刻まで `wait_until` で後回し（`resume_at` を保存）
 - [ ] 上限の値は `config/x` に定数でまとめ、README の表と一致させる
 
 **完了条件:** 上限を超える長さの録音でも、エラーにならず時間をおいて最後まで処理されること
