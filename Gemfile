@@ -68,7 +68,7 @@ end
 
 group :test do
   # テストのカバレッジを測る（#9）。1.3.2 で、Rails 8.1.4 の並列テストで HTML を作れない不具合が直った
-  gem "simplecov", "~> 1.3", ">= 1.3.2", require: false
+  gem "simplecov", "~> 1.4", require: false
 
   # テスト中に本物の API を呼ばないようにする（#18）。test/test_helper.rb で読み込む
   gem "webmock", "~> 6.0", require: false
