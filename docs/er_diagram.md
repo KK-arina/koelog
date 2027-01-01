@@ -226,7 +226,7 @@ UNIQUE INDEX index_prompt_templates_on_user_id_where_default (user_id) WHERE is_
 | transcript_text | text | NULL | - | 全文。完了時に各チャンクを結合して作り、利用者が編集できる。話者識別モードでは「話者1：…」の行になる |
 | transcript_edited_at | datetime | NULL | - | 利用者が最後に編集した日時 |
 | speaker_names | jsonb | NOT NULL | `{}` | 話者名の付け替え（例：`{"spk_1": "山田", "spk_2": "田中"}`） |
-| error_code | string(50) | NULL | - | 失敗の種類（`invalid_audio` / `ffmpeg_failed` / `api_error` / `interrupted` など）。画面では日本語に変換して表示 |
+| error_code | string(50) | NULL | - | 失敗の種類（`invalid_audio` / `ffmpeg_failed` / `api_error` / `interrupted` / `unknown`）。画面では日本語に変換して表示 |
 | resume_at | datetime | NULL | - | 無料枠の上限で待っているときの再開予定時刻 |
 | processing_started_at | datetime | NULL | - | 処理開始日時 |
 | completed_at | datetime | NULL | - | 完了日時 |
