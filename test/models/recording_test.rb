@@ -70,7 +70,8 @@ class RecordingTest < ActiveSupport::TestCase
       "invalid_audio" => "ファイルを読み込めませんでした",
       "ffmpeg_failed" => "音声の変換に失敗しました",
       "api_error" => "文字起こしサービスでエラーが続きました",
-      "interrupted" => "処理が中断されました"
+      "interrupted" => "処理が中断されました",
+      "unknown" => "予期しないエラーが起きました"
     }.each do |code, message|
       assert_equal message, build_recording(error_code: code).error_message
     end
@@ -78,7 +79,7 @@ class RecordingTest < ActiveSupport::TestCase
 
   test "error_message は、error_code がなければ nil・知らない値なら共通の文" do
     assert_nil build_recording(error_code: nil).error_message
-    assert_equal "文字起こしできませんでした", build_recording(error_code: "unknown_code").error_message
+    assert_equal "予期しないエラーが起きました", build_recording(error_code: "new_code").error_message
   end
 
   # --- tmp_audio_dir ---

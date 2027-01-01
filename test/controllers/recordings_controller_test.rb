@@ -68,7 +68,7 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
       assert_select "p", text: "失敗：ファイルを読み込めませんでした"
       assert_select "span", text: "失敗"
     end
-    assert_card(unknown) { assert_select "p", text: "失敗：文字起こしできませんでした" }
+    assert_card(unknown) { assert_select "p", text: "失敗：予期しないエラーが起きました" }
   end
 
   test "話者識別の録音にだけ、印を付ける" do
@@ -144,7 +144,35 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     get recording_path(recording)
 
     assert_select "main p", text: "261226_0001.MP3"
-    assert_select "h2", text: "音声を受け取りました"
+  end
+
+  # 自動の更新は #23 で作るので、それまでは読み込み直すように案内する
+  test "待機中と変換中の詳細には、今の段階と案内を表示し、進捗バーは出さない" do
+    log_in_as(users(:mahi))
+
+    { uploaded: "待機中", splitting: "音声を変換しています" }.each do |status, heading|
+      get recording_path(create_recording(status:))
+      assert_select "section h2", text: heading
+      assert_select "section p", text: /ページを読み込み直すと、進み具合が分かります/
+      assert_select "[role=progressbar]", count: 0
+    end
+  end
+
+  test "文字起こし中の詳細には、終わった数・割合・進捗バーを表示する" do
+    log_in_as(users(:mahi))
+    get recording_path(recordings(:processing))
+
+    assert_select "section h2", text: "文字起こし中（4 / 10）"
+    assert_select "section span", text: "40%"
+    assert_select "section p", text: /ページを読み込み直すと、進み具合が分かります/
+    assert_select "section [role=progressbar][aria-valuenow='40']", count: 1
+  end
+
+  test "完了した録音の詳細には、進み具合を表示しない" do
+    log_in_as(users(:mahi))
+    get recording_path(recordings(:meeting))
+
+    assert_select "main section", count: 0
   end
 
   test "失敗した録音の詳細に、理由を表示する" do
@@ -155,7 +183,7 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     get recording_path(failed)
     assert_select "section p", text: "ファイルを読み込めませんでした"
     get recording_path(unknown)
-    assert_select "section p", text: "文字起こしできませんでした"
+    assert_select "section p", text: "予期しないエラーが起きました"
   end
 
   test "ほかの人の録音と、ない録音の詳細は 404" do
