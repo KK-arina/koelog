@@ -76,6 +76,13 @@ class Recording < ApplicationRecord
     update_columns(audio_purged_at: Time.current) if persisted? && audio_purged_at.nil?
   end
 
+  # 失敗にして、理由（error_code）を保存し、一時音声を消す（#19）。
+  # 先に失敗を保存する（音声を消せずに例外になっても、処理中のまま残らないように）
+  def mark_as_failed!(code)
+    update!(status: :failed, error_code: code)
+    purge_tmp_audio!
+  end
+
   private
 
   # 長さを調べて保存する。分からなければ壊れた音声とみなし、失敗にして音声を消す
@@ -83,7 +90,6 @@ class Recording < ApplicationRecord
     seconds = AudioProbe.duration(tmp_audio_path)
     return update!(duration_seconds: seconds) if seconds
 
-    update!(status: :failed, error_code: "invalid_audio")
-    purge_tmp_audio!
+    mark_as_failed!("invalid_audio")
   end
 end
