@@ -54,13 +54,23 @@ ja:
       transcribing: 文字起こし中
       completed: 完了
       failed: 失敗
+    # 処理中の詳細ページに出す文（#19）
+    progress:
+      headings:
+        uploaded: 待機中
+        splitting: 音声を変換しています
+        transcribing: 文字起こし中（%{done} / %{total}）
+      descriptions:
+        uploaded: 順番が来ると、文字起こしを始めます。
+        splitting: 録音を短く区切っています。
+        transcribing: 録音を短く区切って、順番に処理しています。
     # recordings.error_code を画面に出すときの文（Recording#error_message）
     error_messages:
       invalid_audio: ファイルを読み込めませんでした
       ffmpeg_failed: 音声の変換に失敗しました
       api_error: 文字起こしサービスでエラーが続きました
       interrupted: 処理が中断されました
-      unknown: 文字起こしできませんでした
+      unknown: 予期しないエラーが起きました
   # 音声ファイルの受け取り（#14）。送る前の確認（upload_controller.js）とサーバーで、同じ文を使う
   audio_uploads:
     errors:

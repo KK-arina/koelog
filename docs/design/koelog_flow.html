@@ -310,6 +310,8 @@ Groq が 429 を返した → もう片方のモデルに送る → どちらも
 ffmpeg の変換に失敗              → failed（ffmpeg_failed）
 API の失敗が規定回数を超えた      → failed（api_error）
 Render の再起動などで止まった     → 一覧・詳細を開いたとき、最終更新から30分以上なら failed（interrupted）
+ジョブを始めるときに音声がない    → failed（interrupted）
+想定外のエラー                    → failed（unknown）
 ↓
 05-C. 録音詳細（失敗）：理由を日本語で表示・一時音声は削除済み
   ├─ もう一度アップロードする → 04
