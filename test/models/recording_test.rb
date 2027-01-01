@@ -1,6 +1,8 @@
 require "test_helper"
 
 class RecordingTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   # 一時音声を置くテストがあるので、毎回フォルダごと片付ける（テスト専用の場所。config/environments/test.rb）
   teardown { FileUtils.rm_rf(Rails.configuration.x.tmp_audio_root) }
 
@@ -151,7 +153,7 @@ class RecordingTest < ActiveSupport::TestCase
     end
   end
 
-  test "音声つきで保存すると、長さも保存する" do
+  test "音声つきで保存すると、長さも保存し、文字起こしのジョブを入れる" do
     recording = users(:mahi).recordings.new(title: "1秒の録音")
     assert recording.save_with_upload(uploaded(file_fixture("short.mp3").binread))
 
@@ -159,11 +161,13 @@ class RecordingTest < ActiveSupport::TestCase
     assert_in_delta 1.0, recording.duration_seconds, 0.05
     assert recording.uploaded?
     assert recording.tmp_audio_path.exist?
+    assert_enqueued_jobs 1
+    assert_enqueued_with(job: TranscribeRecordingJob, args: [ recording.id ])
   ensure
     FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
   end
 
-  test "長さが分からない音声は、録音を失敗にして残し、音声は消す" do
+  test "長さが分からない音声は、録音を失敗にして残し、音声は消し、ジョブは入れない" do
     recording = users(:mahi).recordings.new(title: "壊れた録音")
     assert recording.save_with_upload(uploaded(BROKEN_MP3))
 
@@ -173,6 +177,7 @@ class RecordingTest < ActiveSupport::TestCase
     assert_nil recording.duration_seconds
     assert_not recording.tmp_audio_dir.exist?
     assert_not_nil recording.audio_purged_at
+    assert_no_enqueued_jobs
   ensure
     FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
   end
@@ -183,6 +188,23 @@ class RecordingTest < ActiveSupport::TestCase
       with_ffprobe(nil) do
         assert_raises(RuntimeError) { users(:mahi).recordings.new(title: "調べられない録音").save_with_upload(upload) }
       end
+    end
+    assert_empty Rails.configuration.x.tmp_audio_root.glob("*")
+  ensure
+    FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
+  end
+
+  test "文字起こしのジョブを入れられなければ、録音も音声も残さず例外にする" do
+    upload = uploaded(file_fixture("short.mp3").binread)
+    # アダプターは次のテストでも使われるので、終わったら必ず元に戻す
+    adapter = queue_adapter
+    adapter.define_singleton_method(:enqueue) { |_job| raise IOError, "入れられません" }
+    begin
+      assert_no_difference -> { Recording.count } do
+        assert_raises(IOError) { users(:mahi).recordings.new(title: "ジョブのない録音").save_with_upload(upload) }
+      end
+    ensure
+      adapter.singleton_class.remove_method(:enqueue)
     end
     assert_empty Rails.configuration.x.tmp_audio_root.glob("*")
   ensure

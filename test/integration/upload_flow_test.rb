@@ -3,6 +3,8 @@ require "test_helper"
 # 音声を送ってから、分けて切り出すまでを、画面と同じ順番で通しで確かめる（#17）。
 # 途中のつなぎ目（保存する名前・長さ・フォルダ）は、1つずつのテストでは分からないので、ここで確かめる
 class UploadFlowTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   teardown do
     FileUtils.rm_rf(Rails.configuration.x.tmp_upload_root)
     FileUtils.rm_rf(Rails.configuration.x.tmp_audio_root)
@@ -34,8 +36,13 @@ class UploadFlowTest < ActionDispatch::IntegrationTest
       assert_in_delta 610, recording.duration_seconds, 0.2
       assert_equal [ saved_name ], files(recording)
 
-      # 3. チャンクを作り、1つずつ切り出す。はじめの10分は無音で、そのあとの10秒だけ音が鳴る
-      results = AudioSplitter.create_chunks!(recording).map do |chunk|
+      # 3. 録音を作ったときに入ったジョブが、チャンクを作る
+      perform_enqueued_jobs(only: TranscribeRecordingJob)
+      assert recording.reload.transcribing?
+      assert_enqueued_jobs 2, only: TranscribeChunkJob
+
+      # 4. 1つずつ切り出す。はじめの10分は無音で、そのあとの10秒だけ音が鳴る
+      results = recording.transcription_chunks.map do |chunk|
         AudioSplitter.extract(chunk) { |path| [ AudioProbe.duration(path), peak(path) ] }
       end
       assert_equal 2, results.size
@@ -45,7 +52,7 @@ class UploadFlowTest < ActionDispatch::IntegrationTest
       assert_operator silent_peak, :<, 100
       assert_operator loud_peak, :>, 1_000
 
-      # 4. 切り出したものは残らず、録音を削除すると元の音声も消える
+      # 5. 切り出したものは残らず、録音を削除すると元の音声も消える
       assert_equal [ saved_name ], files(recording)
       recording.destroy!
       assert_not recording.tmp_audio_dir.exist?

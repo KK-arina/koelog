@@ -32,7 +32,7 @@ class Recording < ApplicationRecord
   end
 
   # 送り終えた音声つきで保存する（#14）。upload が nil（選んでいない・途中・期限切れ）なら検証エラーになる。
-  # ファイルの移動と長さの取得（#15）は DB の外の操作なので、保存が確定してから行う。
+  # ファイルの移動・長さの取得（#15）・ジョブを入れること（#19）は、保存が確定してから行う。
   # サーバー側の理由でできなければ、録音も残さない。音声が壊れていたときは、失敗の録音として残す
   def save_with_upload(upload)
     if upload&.complete?
@@ -43,6 +43,7 @@ class Recording < ApplicationRecord
     begin
       upload.move_to(tmp_audio_dir)
       detect_duration!
+      TranscribeRecordingJob.perform_later(id) unless failed?
     rescue StandardError
       destroy!
       raise
