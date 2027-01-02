@@ -24,16 +24,16 @@ class TranscribeRecordingJobTest < ActiveJob::TestCase
     assert_no_enqueued_jobs
   end
 
-  # まとめて入れる処理を、ブロックの中だけ差し替える。アダプターは次のテストでも使われるので、必ず元に戻す
-  def with_enqueue_all(replacement)
+  # ジョブを入れられない状態を、ブロックの中だけ作る。アダプターは次のテストでも使われるので、必ず元に戻す
+  def with_broken_queue
     adapter = queue_adapter
-    adapter.define_singleton_method(:enqueue_all, &replacement)
+    adapter.define_singleton_method(:enqueue) { |_job| raise IOError, "入れられません" }
     yield
   ensure
-    adapter.singleton_class.remove_method(:enqueue_all)
+    adapter.singleton_class.remove_method(:enqueue)
   end
 
-  test "チャンクを作り、文字起こし中にして、チャンクごとのジョブを順番に入れる" do
+  test "チャンクを作り、文字起こし中にして、最初のチャンクのジョブだけを入れる" do
     recording = create_recording
     freeze_time do
       TranscribeRecordingJob.perform_now(recording.id)
@@ -42,20 +42,11 @@ class TranscribeRecordingJobTest < ActiveJob::TestCase
 
     assert recording.transcribing?
     assert_equal 3, recording.chunks_count
-    assert_equal recording.transcription_chunks.ids, enqueued_jobs.map { |job| job.fetch("arguments").first }
-    assert_enqueued_jobs 3, only: TranscribeChunkJob
+    # 2つ目からは、前のチャンクのジョブが入れる（#20）
+    assert_enqueued_jobs 1
+    assert_enqueued_with(job: TranscribeChunkJob, args: [ recording.transcription_chunks.first.id ])
     # 音声は、チャンクのジョブが切り出すまで残す
     assert recording.tmp_audio_path.exist?
-  end
-
-  # 1つずつ入れると、途中で止まったときに一部だけが動いてしまう
-  test "チャンクのジョブは、まとめて1回で入れる" do
-    sizes = []
-    with_enqueue_all(->(jobs) { sizes << jobs.size }) do
-      TranscribeRecordingJob.perform_now(create_recording.id)
-    end
-
-    assert_equal [ 3 ], sizes
   end
 
   test "変換中に止まった録音は、チャンクを二重に作らずに続きから進め、開始日時は変えない" do
@@ -67,7 +58,8 @@ class TranscribeRecordingJobTest < ActiveJob::TestCase
     assert recording.reload.transcribing?
     assert_equal started_at, recording.processing_started_at
     assert_equal chunk_ids, recording.transcription_chunks.ids
-    assert_enqueued_jobs 3, only: TranscribeChunkJob
+    assert_enqueued_jobs 1
+    assert_enqueued_with(job: TranscribeChunkJob, args: [ chunk_ids.first ])
   end
 
   test "文字起こし中・完了・失敗の録音には、何もしない" do
@@ -99,7 +91,7 @@ class TranscribeRecordingJobTest < ActiveJob::TestCase
 
   test "チャンクのジョブを入れられなかったら、失敗にする" do
     recording = create_recording
-    with_enqueue_all(->(_jobs) { raise IOError, "入れられません" }) do
+    with_broken_queue do
       assert_raises(IOError) { TranscribeRecordingJob.perform_now(recording.id) }
     end
 

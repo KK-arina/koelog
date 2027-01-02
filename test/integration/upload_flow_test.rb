@@ -39,7 +39,7 @@ class UploadFlowTest < ActionDispatch::IntegrationTest
       # 3. 録音を作ったときに入ったジョブが、チャンクを作る
       perform_enqueued_jobs(only: TranscribeRecordingJob)
       assert recording.reload.transcribing?
-      assert_enqueued_jobs 2, only: TranscribeChunkJob
+      assert_enqueued_jobs 1, only: TranscribeChunkJob
 
       # 4. 1つずつ切り出す。はじめの10分は無音で、そのあとの10秒だけ音が鳴る
       results = recording.transcription_chunks.map do |chunk|
