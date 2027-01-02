@@ -222,7 +222,7 @@ UNIQUE INDEX index_prompt_templates_on_user_id_where_default (user_id) WHERE is_
 | transcription_mode | integer | NOT NULL | 0 | enum：standard(0)：通常（Groq）/ speaker(1)：話者識別（Gemini） |
 | status | integer | NOT NULL | 0 | enum：uploaded(0) / splitting(1) / transcribing(2) / completed(3) / failed(4) |
 | chunks_count | integer | NOT NULL | 0 | 分割数 |
-| completed_chunks_count | integer | NOT NULL | 0 | 完了したチャンク数（`update_all` の DB 側計算で加算） |
+| completed_chunks_count | integer | NOT NULL | 0 | 完了したチャンク数（`update_counters` の DB 側計算で加算し、`updated_at` も変える） |
 | transcript_text | text | NULL | - | 全文。完了時に各チャンクを結合して作り、利用者が編集できる。話者識別モードでは「話者1：…」の行になる |
 | transcript_edited_at | datetime | NULL | - | 利用者が最後に編集した日時 |
 | speaker_names | jsonb | NOT NULL | `{}` | 話者名の付け替え（例：`{"spk_1": "山田", "spk_2": "田中"}`） |

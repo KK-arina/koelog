@@ -388,10 +388,10 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 - [ ] アップロードのあと（長さを保存したあと）に `TranscribeRecordingJob.perform_later(recording.id)` を呼ぶ（トランザクションの外）。長さが分からず `failed` になった録音（#15）では呼ばない。ジョブを入れられなければ、録音も音声も残さない
 - [ ] `splitting` に変更（`processing_started_at` も保存）→ `AudioSplitter.create_chunks!` でチャンクを作成（中でトランザクションを使う）→ `transcribing` に変更
 - [ ] `uploaded` と `splitting` のときだけ進める。途中でプロセスが止まると GoodJob が最初からやり直すので、2回動いても、チャンクを二重に作らず、開始日時も変えない
-- [ ] チャンクごとの `TranscribeChunkJob` を、`ActiveJob.perform_all_later` でまとめて1回で入れる（トランザクションの外。一部のチャンクだけが動くのを防ぐ）。`TranscribeChunkJob` は、ここではチャンクを探すだけの空の形にする（中身は #20）
+- [ ] 最初のチャンクの `TranscribeChunkJob` を1つだけ入れる（トランザクションの外）。2つ目からは、前のチャンクのジョブが入れる（#19 では全部をまとめて入れ、#20 で変えた）。`TranscribeChunkJob` は、ここではチャンクを探すだけの空の形にする（中身は #20）
 - [ ] 失敗時は `Recording#mark_as_failed!`（`failed` + `error_code` を保存し、一時音声を削除）。一時音声がなければ `interrupted`、想定外の例外は `unknown` にして、例外をもう一度出す（GoodJob は、例外で終わったジョブをやり直さない）
 - [ ] 詳細ページの「まだ準備中です」（#14）を、待機中・変換中・文字起こし中（n / m）の表示と進捗バーに変える。自動の更新は #23 で作るので、それまでは読み込み直すように案内する
-- [ ] #20 が終わるまで、本番ではアップロードしない（「文字起こし中 0/n」のまま止まるため）
+- [ ] #21 が終わるまで、本番ではアップロードしない（全部のチャンクが終わっても「文字起こし中 n/n」のまま残り、一時音声も消えないため）
 - [ ] 動作確認用の `PingJob` とそのテスト（#10）を削除する
 
 **完了条件:** アップロードからチャンク作成までが自動で進むこと
@@ -402,16 +402,20 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **ストーリーポイント: 4**　**Dependencies: #19**
 
 **タスク:**
-- [ ] 録音が `transcribing` でないとき・チャンクがもう `completed` のときは、何もしない（失敗のあとに残りのチャンクのジョブが動いて、失敗の理由を書き換えたり、やり直しで同じ音声を2回送ったりしないように）
+- [ ] チャンクが終わったら、次のチャンクのジョブを1つ入れる。順番どおりに進み、429 で待つのも1つだけになる
+- [ ] 録音が `transcribing` でなければ、次も入れずに終わる（失敗の理由を書き換えないため）。チャンクがもう `completed` なら、送らずに次を入れる（保存のあと、次を入れる前に止まっても、やり直しで続くように）
 - [ ] `AudioSplitter.extract` で切り出した音声を API に送り、`text` / `segments`（録音全体の秒数に変換）/ `asr_model` / `engine` / `transcribed_at` を保存
 - [ ] 切り出しの失敗は録音全体を `failed` にし、一時音声を消す（#19 の `Recording#mark_as_failed!`）。`SourceMissing` は `interrupted`、`ExtractFailed` は `ffmpeg_failed`
-- [ ] `completed_chunks_count` を `update_all("completed_chunks_count = completed_chunks_count + 1")` で加算
-- [ ] 429 はもう片方のモデルに送る。どちらも 429 なら、短いほうの `retry-after` 秒後に再実行（`resume_at` を保存）・`Retryable`（5xx・422・498・時間切れ・切断）は回数制限つきでリトライ・`Fatal`（そのほかの 4xx）は失敗
+- [ ] 結果の保存と `completed_chunks_count` の加算を、1つのトランザクションにする（間で止まって数が合わなくならないように）。行をロックし、もう `completed` なら何もしない。加算は `Recording.update_counters(id, completed_chunks_count: 1, touch: true)` で行う
+- [ ] 録音の `updated_at` を、送る前と保存のときに変える（#30 が、進んでいる録音ややり直している録音を、止まったとみなさないように）
+- [ ] 429 はもう片方のモデルに送る。どちらも 429 なら、短いほうの `retry-after` 秒後に再実行（`resume_at` を保存）・`Retryable`（5xx・422・498・時間切れ・切断）は5回まで送り（間隔は 3・18・83・258秒ほど）、駄目なら `api_error`・`Fatal`（そのほかの 4xx）はすぐに `api_error`・想定外の例外は `unknown` にして、例外をもう一度出す。429 の回数に上限は付けない
+- [ ] 失敗のときは、チャンクにも `failed` と `error_code` を保存する。`attempts` は、API に送った回数（429 も含む）を数える
 - [ ] Render の環境変数に、本番用の `GROQ_API_KEY` を入れる（開発とは別のキーにする）
 - [ ] 録音とチャンクの番号をログに残す（`GroqTranscriptionClient` のログには、モデル名・状態コード・秒数しか出ないため）
 - [ ] 429 が出たら、モデル名と待つ秒数をログに残す。#18 では本物の 429 を見られなかったので、はじめて出たときに、`retry-after` が付いているかと、もう片方のモデルに送れるかを確かめる。2つの枠が共有だったら、`GROQ_MODELS` を `whisper-large-v3` だけにし、README の時間と #14・#22 の計算を半分の量に直す
-- [ ] 同時に API を叩きすぎないよう、ジョブの同時実行数を1に制限（GoodJob の concurrency 制御）
-- [ ] 呼び出すクライアントは `chunk.engine` で選ぶ形にしておく（#40 で Gemini を足す）
+- [ ] 別の録音と重なっても同時に送らないよう、ジョブの同時実行数を1に制限（GoodJob の `good_job_concurrency_rule`。順番待ちの間隔は10秒に固定する）。テスト用のアダプターでは働かないので、開発環境で確かめる
+- [ ] 呼び出すクライアントは `chunk.engine` で選ぶ（`TranscriptionChunk#client`。#40 で Gemini を足す）
+- [ ] 本物の Groq に、合成した音声（10分20秒）を1つ送って確かめる。結果（2027-01-02）：2チャンクとも1回ずつの送信で終わり、2つ目の時刻は録音全体の600秒から始まった。429 は出なかったので、本物の 429 はまだ見ていない
 
 **完了条件:** 全チャンクが文字起こしされ、429 のときはもう片方のモデルに送り、どちらも使えなければ待ってから再開すること
 
@@ -553,7 +557,7 @@ Ruby 3.4.13 / Rails 8.1.4.1 / PostgreSQL 16 / Tailwind CSS v4 の開発環境を
 **タスク:**
 - [ ] `Recording.mark_stalled_as_failed!`（`splitting` / `transcribing` で `updated_at` が30分以上前、かつ `resume_at` が未設定か過去のもの → `failed` / `interrupted`）。#19 のジョブが、`transcribing` に変えたあと、チャンクのジョブを入れる前に止まったものも、ここで失敗になる
 - [ ] 一覧・詳細を開いたときに呼ぶ（自分の録音だけを対象）
-- [ ] チャンクジョブ側でも、一時音声がなければ `interrupted` で失敗にする
+- [ ] チャンクジョブ側でも、一時音声がなければ `interrupted` で失敗にする（#20 で作った。ここでは、画面から見て確かめる）
 
 **完了条件:** 一時ファイルを手動で消したとき、画面を開くと「処理が中断されました」と表示されること
 

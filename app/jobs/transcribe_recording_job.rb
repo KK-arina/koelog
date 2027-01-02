@@ -1,4 +1,4 @@
-# 録音をチャンクに分け、チャンクごとのジョブを入れる（#19）。
+# 録音をチャンクに分け、最初のチャンクのジョブを入れる（#19）。2つ目からは、前のチャンクのジョブが入れる（#20）。
 # 途中でプロセスが止まると、GoodJob が最初からやり直すので、2回動いても困らないようにする
 class TranscribeRecordingJob < ApplicationJob
   def perform(recording_id)
@@ -12,13 +12,12 @@ class TranscribeRecordingJob < ApplicationJob
 
   private
 
-  # ジョブを入れるのは、チャンクの保存が確定してから（トランザクションの外）。
-  # まとめて1回で入れ、一部のチャンクだけが動くのを防ぐ
+  # ジョブを入れるのは、チャンクの保存が確定してから（トランザクションの外）
   def split_and_enqueue(recording)
     recording.update!(status: :splitting, processing_started_at: recording.processing_started_at || Time.current)
-    chunks = AudioSplitter.create_chunks!(recording)
+    first_chunk = AudioSplitter.create_chunks!(recording).first
     recording.update!(status: :transcribing)
-    ActiveJob.perform_all_later(chunks.map { |chunk| TranscribeChunkJob.new(chunk.id) })
+    TranscribeChunkJob.perform_later(first_chunk.id)
   rescue StandardError
     # GoodJob は、例外で終わったジョブをやり直さない。処理中のまま残さず、例外はログに残るようにもう一度出す
     recording.mark_as_failed!("unknown")
