@@ -274,7 +274,7 @@
   <div class="flow-diagram">04. アップロード → 元ファイルを tmp/recordings/{id}/ に保存 → ffprobe で長さを取得 → status: uploaded
 ↓ TranscribeRecordingJob
   status: splitting → 600秒ごとのチャンク（開始位置と長さ）を作る
-↓ チャンクごとに TranscribeChunkJob（1つずつ）
+↓ 最初のチャンクの TranscribeChunkJob を入れる（2つ目からは、前のチャンクのジョブが入れる）
   status: transcribing
   ├─ MP3 → -c copy で切り出す（再エンコードしない）
   ├─ WAV → 16kHz・モノラル・32kbps の MP3 に変換
